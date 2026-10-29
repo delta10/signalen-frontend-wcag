@@ -30,6 +30,71 @@ daarna de gedeelde en organisatie `dark` overrides toe.
 }
 ```
 
+## Utrecht: tokens importeren
+
+Het Utrecht-thema gebruikt de volledige gepubliceerde tokenbestanden uit
+[`@utrecht/design-tokens`](https://github.com/nl-design-system/utrecht/tree/main/proprietary/design-tokens).
+De versie staat exact vast in `package.json` en `package-lock.json`.
+Er worden geen eigen Utrecht-kleuren of typografiewaarden vastgelegd.
+
+`organizations/utrecht.json` bevat de bronbestanden:
+
+```json
+{
+  "source": {
+    "light": "@utrecht/design-tokens/dist/tokens.json",
+    "dark": "@utrecht/design-tokens/dist/dark/tokens.json",
+    "adapter": "../adapters/utrecht.json"
+  },
+  "light": {
+    "utrecht.root.background-color": "{utrecht.document.background-color}"
+  },
+  "dark": {}
+}
+```
+
+Utrecht publiceert DTCG-tokenbomen, geen Theme Wizard-export met
+`$metadata.tokenSetOrder` zoals in de Groningen-PR. Daarom worden hun light- en
+dark-bestanden rechtstreeks ingelezen. Iedere geïmporteerde namespace vervangt
+dezelfde namespace uit de basisset volledig. Ook nieuwe tokens komen mee;
+weggelaten componenttokens vallen terug op de CSS van de component in plaats
+van op oude, opgeloste waarden uit `base.json`.
+
+De app gebruikt daarnaast `basis.*`, Signalen-onderdelen en de nieuwe NL Button.
+`adapters/utrecht.json` verbindt deze met bestaande Utrecht-tokens. Dit gedeelde
+koppelbestand hoort bij het tokenformaat en kan door andere organisaties worden
+hergebruikt. Het organisatiebestand bevat alleen de import en de eigen light/dark
+correcties. De build schrijft echte tokenreferenties, zodat dezelfde koppelingen
+ook de dark-waarden volgen. Daarna winnen onze gedeelde applicatie-overrides van
+de import en deze koppelingen, bijvoorbeeld voor de textarea-breedte en padding.
+Alle referenties worden bij de build gevalideerd. De lettertypen worden lokaal
+geladen via de font-import uit het Utrecht-package in `src/app/layout.tsx`.
+
+De verwijzingen verbinden ook root, body en pagina-oppervlakken met
+`utrecht.document.*`: deze onderdelen hebben in de gepubliceerde dark-export
+nog vaste lichte waarden. Het informatievlak gebruikt de documenttekstkleur;
+links daarin volgen `currentColor` via `.organization-theme--utrecht` in
+`src/app/app.css`. Dit corrigeert het aangetoonde contrastverlies zonder eigen
+kleurwaarden toe te voegen. Iedere organisatie krijgt in de layout een eigen
+`organization-theme--<thema>`-klasse voor zulke lokale CSS-regels.
+
+Build en activeer het thema:
+
+1. Run `npm run tokens:build:org -- utrecht`.
+2. Zet `base.theme` in `config.json` op `"utrecht"`.
+3. De optionele Google Fonts-stylesheet is niet nodig voor Utrecht.
+4. Start `npm run dev` en controleer light en dark mode.
+
+`base.theme` bepaalt alleen de vormgeving. Organisatienaam, logo, API, kaart en
+teksten blijven aparte configuratie. De meegeleverde `config.json` activeert
+Utrecht voor een lokale preview, met de historische Meierijstad-demo als backend.
+Zie `config.md` voor de herkomst en de omgevinginstellingen.
+
+Een `source` mag ook één string zijn (alleen light). Relatieve bestandspaden
+worden opgelost vanaf het organisatiebestand; packagepaden via Node-resolutie.
+Beide JSON-bestanden moeten DTCG-tokens met `$value` bevatten. `light` en `dark`
+blijven beschikbaar voor expliciete overrides bovenop een import.
+
 ## Buildgedrag
 
 `npm run tokens:build:org` bouwt `default` en, als er een themabestand is,
@@ -40,7 +105,12 @@ gegenereerde CSS ontbreekt. Het standaardthema komt uit de gedeelde tokens.
 `npm run tokens:build:org -- <organisatie>` bouwt uitsluitend het opgegeven
 thema. Gebruik `-- default` om alleen de standaardstijl te bouwen.
 
-Als een updatepad niet bestaat in `base.json`, stopt de build met een duidelijke fout (zowel voor `light` als `dark`).
+Bij een organisatie met een tokenbron worden de light-tokens ingelezen vóór de
+gedeelde en organisatie-overrides. Na een eventuele dark-import worden de
+light-overrides opnieuw toegepast, gevolgd door de dark-overrides.
+
+Als een updatepad niet bestaat in de basisset of de geïmporteerde tokens, stopt
+de build met een duidelijke fout.
 
 Belangrijk: je definieert in een organisatiebestand dus niet opnieuw "alle tokens", maar alleen de waarden die afwijken van de lagen daaronder.
 
@@ -112,6 +182,7 @@ Tip: begin klein met een paar duidelijke merk-kleuren. Als dat werkt, breid je s
 - Watch organisatie-updates en build automatisch bij save:  
   `npm run tokens:watch:org`
   - Bij het starten en bij wijzigingen aan `base.json` of `overrides.json` worden de standaard en alle organisatiethema’s gebouwd.
+  - Een wijziging aan een adapter bouwt ook alle thema’s.
   - Een wijziging aan een organisatiebestand bouwt alleen dat thema.
 - Start `npm run dev` in een aparte terminal.
 

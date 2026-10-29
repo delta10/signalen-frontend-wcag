@@ -21,10 +21,7 @@
   "restrictSelectionArea": false,
   "base": {
     "municipality": "utrecht",
-    "theme": "default",
-    "fonts": {
-      "googleStylesheetUrl": "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap"
-    },
+    "theme": "utrecht",
     "pdok_address_suggest": {
       "scope": "gemeente",
       "organization": "Utrecht"

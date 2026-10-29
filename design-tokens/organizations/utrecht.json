@@ -1,0 +1,38 @@
+{
+  "source": {
+    "light": "@utrecht/design-tokens/dist/tokens.json",
+    "dark": "@utrecht/design-tokens/dist/dark/tokens.json",
+    "adapter": "../adapters/utrecht.json"
+  },
+  "light": {
+    "utrecht.root.background-color": "{utrecht.document.background-color}",
+    "utrecht.root.color": "{utrecht.document.color}",
+    "utrecht.body.background-color": "{utrecht.document.background-color}",
+    "utrecht.body.color": "{utrecht.document.color}",
+    "utrecht.page-body.content.background-color": "{utrecht.document.background-color}",
+    "utrecht.page-body.content.color": "{utrecht.document.color}",
+    "utrecht.page-header.content.background-color": "{utrecht.document.background-color}",
+    "utrecht.page-header.content.color": "{utrecht.document.color}",
+    "utrecht.spotlight-section.color": "{utrecht.document.color}",
+    "utrecht.spotlight-section.info.color": "{utrecht.document.color}",
+    "nl.button.padding-block-start": "{basis.space.block.md}",
+    "nl.button.padding-block-end": "{basis.space.block.md}",
+    "nl.button.padding-inline-start": "{basis.space.inline.3xl}",
+    "nl.button.padding-inline-end": "{basis.space.inline.3xl}",
+    "nl.button.subtle.background-color": "{basis.color.default.bg-subtle}",
+    "nl.button.subtle.color": "{basis.color.action-1.color-default}",
+    "nl.button.subtle.border-color": "{basis.color.action-1.color-default}",
+    "nl.button.subtle.hover.background-color": "{basis.color.default.bg-hover}",
+    "nl.button.subtle.hover.color": "{basis.color.action-1.color-hover}",
+    "nl.button.subtle.hover.border-color": "{basis.color.action-1.color-hover}",
+    "utrecht.accordion.section.border-width": "0",
+    "utrecht.accordion.button.background-color": "{basis.color.default.bg-default}",
+    "utrecht.accordion.button.color": "{basis.heading.color}",
+    "utrecht.alert.column-gap": "{basis.space.column.md}",
+    "utrecht.textarea.max-inline-size": "100%",
+    "utrecht.page-header.content.padding-block-end": "{basis.space.inline.min.xl}",
+    "utrecht.page-header.content.padding-block-start": "{basis.space.inline.min.xl}",
+    "utrecht.page-header.content.padding-inline": "{basis.space.inline.min.xl}"
+  },
+  "dark": {}
+}
