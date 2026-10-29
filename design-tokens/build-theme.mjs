@@ -2,10 +2,6 @@ import StyleDictionary from 'style-dictionary'
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
-import {
-  createOrganizationTokens,
-  loadTokenSources,
-} from './import-token-source.mjs'
 import { applyTokenUpdates } from './merge-token-updates.mjs'
 
 const require = createRequire(import.meta.url)
@@ -77,23 +73,13 @@ const mergeUpdateLayers = (sharedUpdates, organizationUpdates) => ({
   },
 })
 
-const buildOrganization = async (
-  organization,
-  organizationUpdates = {},
-  organizationTokensFile
-) => {
-  const { lightTokens, darkTokens } =
-    organizationUpdates.source === undefined
-      ? applyTokenUpdates(
-          baseTokens,
-          mergeUpdateLayers(sharedOverrides, organizationUpdates)
-        )
-      : createOrganizationTokens(
-          baseTokens,
-          sharedOverrides,
-          organizationUpdates,
-          loadTokenSources(organizationUpdates.source, organizationTokensFile)
-        )
+const buildOrganization = async (organization, organizationUpdates = {}) => {
+  const tokenUpdates = mergeUpdateLayers(sharedOverrides, organizationUpdates)
+
+  const { lightTokens, darkTokens } = applyTokenUpdates(
+    baseTokens,
+    tokenUpdates
+  )
   const tempDir = path.resolve('tmp')
   fs.mkdirSync(tempDir, { recursive: true })
   const workDir = fs.mkdtempSync(path.join(tempDir, `${organization}-`))
@@ -178,7 +164,7 @@ if (organization !== 'default') {
 
   if (fs.existsSync(organizationTokensFile)) {
     const updates = JSON.parse(fs.readFileSync(organizationTokensFile, 'utf8'))
-    await buildOrganization(organization, updates, organizationTokensFile)
+    await buildOrganization(organization, updates)
   } else {
     console.log(
       `Geen organisatie-updates voor "${organization}"; de frontend gebruikt het standaardthema.`
