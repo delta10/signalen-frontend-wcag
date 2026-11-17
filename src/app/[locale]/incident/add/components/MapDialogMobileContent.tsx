@@ -41,6 +41,7 @@ import FeatureTypeLegend, {
 import { OUT_OF_BOUNDS_SOURCE_ID } from '@/lib/utils/restrictedAreaUtils'
 import { MapLayers } from '@/app/[locale]/incident/add/components/MapLayers'
 import { MapControls } from '@/app/[locale]/incident/add/components/MapControls'
+import { PublicSignalsLayer } from '@/app/[locale]/incident/add/components/PublicSignalsLayer'
 
 type SearchField = {
   id: string
@@ -238,7 +239,7 @@ const MapDialogMobileContent = ({
               className="flex-1 overflow-y-auto mt-3 min-h-60 max-h-[calc(100vh-19em)]"
               aria-labelledby="object-list-label"
             >
-              {featureList.map((feature: any) => (
+              {(featureList as ExtendedFeature[]).map((feature) => (
                 <FeatureListItem
                   configUrl={config?.base.assets_url}
                   feature={feature}
@@ -286,11 +287,13 @@ const MapDialogMobileContent = ({
                   : config.mapAttribution
               }
             />
+            <PublicSignalsLayer />
             {/* Address or selected point on map marker */}
             {locationMarker && (
               <Marker
                 latitude={locationMarker[0]}
                 longitude={locationMarker[1]}
+                style={{ zIndex: 2 }}
               >
                 <MapMarker />
               </Marker>
@@ -309,6 +312,7 @@ const MapDialogMobileContent = ({
                 return (
                   <Marker
                     key={id}
+                    style={{ zIndex: 1 }}
                     // @ts-ignore
                     longitude={feature.geometry?.coordinates[0]}
                     // @ts-ignore
