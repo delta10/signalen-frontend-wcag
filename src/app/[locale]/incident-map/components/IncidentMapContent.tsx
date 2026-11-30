@@ -25,8 +25,7 @@ import { useIsClient, useMediaQuery, useWindowSize } from 'usehooks-ts'
 import NestedCategoryCheckboxList from '@/app/[locale]/incident-map/components/NestedCategoryCheckboxList'
 import { AddressCombobox } from '@/components/ui/AddressCombobox'
 import { getNewSelectedAddress } from '@/lib/utils/address'
-import SelectedIncidentDetails from '@/app/[locale]/incident-map/components/SelectedIncidentDetails'
-import { Address } from '@/types/form'
+import type { Address } from '@/types/form'
 import { clsx } from 'clsx'
 import IncidentMapMobileSidebar from '@/app/[locale]/incident-map/components/IncidentMapMobileSidebar'
 import { setCurrentLocation } from '@/lib/utils/LocationUtils'
@@ -37,6 +36,15 @@ import { stepToPath } from '@/routing/navigation'
 import { FormStep } from '@/types/form'
 import { usePublicSignals, type PublicSignal } from '@/hooks/usePublicSignals'
 import { PublicSignalMarkers } from '@/components/ui/PublicSignalMarkers'
+import { PublicSignalPopup } from '@/components/ui/PublicSignalPopup'
+
+type SelectedIncident = {
+  id: string
+  requestId: number
+  address: Address | null
+  marker: HTMLButtonElement
+  focusPopup: boolean
+}
 
 const IncidentMapContent = () => {
   const t = useTranslations('describe_add.map')
@@ -47,14 +55,13 @@ const IncidentMapContent = () => {
     categories,
     loadError,
   } = usePublicSignals(dialogMap)
-  const [selectedFeatureId, setSelectedFeatureId] = useState<string | null>(
-    null
-  )
-  const [selectedFeatureAddress, setSelectedFeatureAddress] =
-    useState<Address | null>(null)
+  const [selectedIncident, setSelectedIncident] =
+    useState<SelectedIncident | null>(null)
+  const addressRequestId = useRef(0)
   const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>(
     []
   )
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(true)
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   const [error, setError] = useState<string | null>(null)
@@ -106,15 +113,14 @@ const IncidentMapContent = () => {
     [features, selectedSubCategories]
   )
 
-  const selectedFeature = useMemo(() => {
-    if (!selectedFeatureId || !features) {
-      return
-    }
-
-    return features.find(
-      (feature: PublicSignal) => feature.internal_id === selectedFeatureId
-    )
-  }, [selectedFeatureId, features])
+  const selectedFeatureId = selectedIncident?.id ?? null
+  const selectedFeature = useMemo(
+    () =>
+      selectedFeatureId
+        ? features.find((feature) => feature.internal_id === selectedFeatureId)
+        : undefined,
+    [features, selectedFeatureId]
+  )
 
   // Update position, flyTo position, after this set the marker position
   const updatePosition = (lat: number, lng: number) => {
@@ -131,17 +137,41 @@ const IncidentMapContent = () => {
     resetSelectedIncident()
   }
 
-  const handleFeatureMarkerClick = async (feature: PublicSignal) => {
-    setSelectedFeatureId(feature.internal_id)
-    setSelectedFeatureAddress(null)
+  const handleFeatureMarkerClick = async (
+    feature: PublicSignal,
+    marker: HTMLButtonElement,
+    focusPopup: boolean
+  ) => {
+    const requestId = ++addressRequestId.current
+    setMobileFiltersOpen(false)
+    setSelectedIncident({
+      id: feature.internal_id,
+      requestId,
+      address: null,
+      marker,
+      focusPopup: isMobile || focusPopup,
+    })
     const [lng, lat] = feature.geometry.coordinates
-    const address = await getNewSelectedAddress(lat, lng, config)
-    setSelectedFeatureAddress(address)
+    const address = await getNewSelectedAddress(lat, lng, config).catch(
+      () => null
+    )
+    setSelectedIncident((current) =>
+      current?.requestId === requestId ? { ...current, address } : current
+    )
   }
 
-  const resetSelectedIncident = () => {
-    setSelectedFeatureId(null)
-    setSelectedFeatureAddress(null)
+  const resetSelectedIncident = () => setSelectedIncident(null)
+
+  const closeReportDetails = () => {
+    resetSelectedIncident()
+    const marker = selectedIncident?.marker
+    const focusTarget = marker?.isConnected ? marker : dialogMap?.getCanvas()
+    focusTarget?.focus({ preventScroll: true })
+  }
+
+  const changeMobileFilters = (open: boolean) => {
+    setMobileFiltersOpen(open)
+    if (open) resetSelectedIncident()
   }
 
   if (!hasMounted) {
@@ -170,34 +200,27 @@ const IncidentMapContent = () => {
       </AlertDialog>
       {!isMobile && (
         <div className="incident-map-sidebar col-span-1 flex flex-col min-h-0 shadow-right z-10 md:max-h-full md:max-w-[500px] overflow-y-auto">
-          {selectedFeature ? (
-            <div className="p-4">
-              <SelectedIncidentDetails
-                feature={selectedFeature}
-                address={selectedFeatureAddress}
-                onClose={resetSelectedIncident}
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <SpotlightSection type="info">
-                <Paragraph> {tIncidentMap('description')}</Paragraph>
-              </SpotlightSection>
-              <div className="p-4 h-full">
-                <div className="flex flex-col py-2 ">
-                  <label htmlFor="address">{t('search_address_label')}</label>
-                  <AddressCombobox updatePosition={updatePosition} />
-                </div>
-                {categories && categories.length > 0 && (
-                  <NestedCategoryCheckboxList
-                    categories={categories}
-                    selectedSubCategories={selectedSubCategories}
-                    setSelectedSubCategories={setSelectedSubCategories}
-                  />
-                )}
+          <div className="flex flex-col gap-4">
+            <SpotlightSection type="info">
+              <Paragraph> {tIncidentMap('description')}</Paragraph>
+            </SpotlightSection>
+            <div className="p-4 h-full">
+              <div className="flex flex-col py-2 ">
+                <label htmlFor="address">{t('search_address_label')}</label>
+                <AddressCombobox updatePosition={updatePosition} />
               </div>
+              {categories.length > 0 && (
+                <NestedCategoryCheckboxList
+                  categories={categories}
+                  selectedSubCategories={selectedSubCategories}
+                  setSelectedSubCategories={(next) => {
+                    setSelectedSubCategories(next)
+                    resetSelectedIncident()
+                  }}
+                />
+              )}
             </div>
-          )}
+          </div>
         </div>
       )}
 
@@ -244,6 +267,16 @@ const IncidentMapContent = () => {
               selectedSignalId={selectedFeatureId}
               onSelect={handleFeatureMarkerClick}
             />
+            {selectedFeature && selectedIncident && (
+              <PublicSignalPopup
+                key={selectedIncident.requestId}
+                signal={selectedFeature}
+                address={selectedIncident.address}
+                onClose={closeReportDetails}
+                closeOnClick={false}
+                focusAfterOpen={selectedIncident.focusPopup}
+              />
+            )}
             {loadError && (
               <div className="public-signals-status" role="status">
                 {tIncidentMap('reports_unavailable')}
@@ -308,12 +341,12 @@ const IncidentMapContent = () => {
       {isMobile && (
         <div className="flex flex-col">
           <IncidentMapMobileSidebar
-            selectedFeature={selectedFeature}
-            selectedFeatureAddress={selectedFeatureAddress}
+            open={mobileFiltersOpen}
+            onOpenChange={changeMobileFilters}
+            keepMapFocus={Boolean(selectedIncident)}
             categories={categories}
             selectedSubCategories={selectedSubCategories}
             setSelectedSubCategories={setSelectedSubCategories}
-            resetSelectedIncident={resetSelectedIncident}
           />
           <div className="relative flex items-center justify-center py-3 z-30 w-full p-4 bg-white dark:bg-[#161615]">
             {createIncidentButton}

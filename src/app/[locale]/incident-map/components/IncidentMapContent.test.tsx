@@ -1,9 +1,10 @@
 import React from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { NextIntlClientProvider } from 'next-intl'
 import { ConfigProvider } from '@/contexts/ConfigContext'
 import type { AppConfig } from '@/types/config'
+import { useMediaQuery } from 'usehooks-ts'
 import messages from '../../../../../translations/nl.json'
 import { IncidentMapContent } from './IncidentMapContent'
 
@@ -17,6 +18,7 @@ const { map, api, getAddress } = vi.hoisted(() => ({
     }),
     on: vi.fn(),
     off: vi.fn(),
+    flyTo: vi.fn(),
   },
   api: {
     v1PublicSignalsGeographyRetrieve: vi.fn(),
@@ -33,9 +35,35 @@ vi.mock('react-map-gl/maplibre', () => ({
   Marker: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
+  Popup: ({
+    children,
+    focusAfterOpen,
+  }: {
+    children: React.ReactNode
+    focusAfterOpen: boolean
+  }) => {
+    const container = React.useRef<HTMLDivElement>(null)
+    React.useEffect(() => {
+      if (focusAfterOpen) container.current?.querySelector('button')?.focus()
+    }, [focusAfterOpen])
+    return <div ref={container}>{children}</div>
+  },
 }))
 vi.mock('@/components/ui/Map', () => ({
-  Map: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Map: ({
+    children,
+    onClick,
+  }: {
+    children: React.ReactNode
+    onClick: (event: { lngLat: { lat: number; lng: number } }) => void
+  }) => (
+    <div
+      data-testid="incident-map"
+      onClick={() => onClick({ lngLat: { lat: 51.51, lng: 4.83 } })}
+    >
+      {children}
+    </div>
+  ),
 }))
 vi.mock('@/components/ui/MapAttribution', () => ({
   MapAttribution: () => null,
@@ -48,12 +76,17 @@ vi.mock('@/hooks/useDarkMode', () => ({
 }))
 vi.mock('usehooks-ts', () => ({
   useIsClient: () => true,
-  useMediaQuery: () => false,
+  useMediaQuery: vi.fn(() => false),
   useWindowSize: () => ({ width: 1024 }),
 }))
 vi.mock('@/lib/utils/address', () => ({ getNewSelectedAddress: getAddress }))
 vi.mock('@/lib/utils/map', () => ({ getMapStyleUrl: () => '/style.json' }))
-vi.mock('@/routing/navigation', () => ({ stepToPath: { 1: '/incident' } }))
+vi.mock('@/routing/navigation', () => ({
+  stepToPath: { 1: '/incident' },
+  Link: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a {...props} />
+  ),
+}))
 vi.mock('next/image', () => ({
   default: ({
     src,
@@ -113,6 +146,7 @@ const config = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(useMediaQuery).mockReturnValue(false)
   api.v1PublicSignalsGeographyRetrieve.mockReturnValue(
     response({
       features: [
@@ -135,6 +169,8 @@ beforeEach(() => {
   )
   getAddress.mockResolvedValue({ weergave_naam: 'Hectometerpaal N639-11.9' })
 })
+
+afterEach(() => vi.unstubAllGlobals())
 
 const renderMap = () =>
   render(
@@ -177,30 +213,100 @@ it('keeps category filters on the incident map while using the shared reports an
   )
 })
 
-it('shows shared report details and the nearest address in the sidebar and restores filters when closed', async () => {
-  renderMap()
-  fireEvent.click(
-    await screen.findByRole('button', {
+it.each(['Sluit', 'Escape'])(
+  'focuses the report popup on keyboard activation and returns to the marker with %s',
+  async (dismiss) => {
+    renderMap()
+    const marker = await screen.findByRole('button', {
       name: 'Bestaande melding: Openbare verlichting',
     })
-  )
-  expect(
-    await screen.findByText('Hectometerpaal N639-11.9')
-  ).toBeInTheDocument()
-  expect(screen.getByText('20 oktober 2026')).toBeInTheDocument()
-  expect(getAddress).toHaveBeenCalledWith(51.517607625, 4.838730985, config)
-  const marker = screen.getByRole('button', {
+    marker.focus()
+    fireEvent.click(marker, { detail: 0 })
+
+    const popup = within(screen.getByTestId('incident-map')).getByRole(
+      'dialog',
+      { name: 'Bestaande melding: Openbare verlichting' }
+    )
+    const close = within(popup).getByRole('button', { name: 'Sluit' })
+    expect(close).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'Wegen' })).toBeInTheDocument()
+    expect(
+      await within(popup).findByText('Hectometerpaal N639-11.9')
+    ).toBeVisible()
+    expect(within(popup).getByText('20 oktober 2026')).toBeVisible()
+    expect(getAddress).toHaveBeenCalledWith(51.517607625, 4.838730985, config)
+    expect(marker.querySelector('img')).toHaveAttribute(
+      'src',
+      '/assets/images/feature-selected-marker.svg'
+    )
+
+    if (dismiss === 'Escape') fireEvent.keyDown(close, { key: 'Escape' })
+    else fireEvent.click(close)
+
+    expect(popup).not.toBeInTheDocument()
+    expect(marker).toHaveFocus()
+  }
+)
+
+it('preserves pointer focus and ignores a late address after a different report is selected', async () => {
+  const firstAddress = Promise.withResolvers<{ weergave_naam: string }>()
+  getAddress.mockReturnValueOnce(firstAddress.promise)
+  renderMap()
+  const firstMarker = await screen.findByRole('button', {
     name: 'Bestaande melding: Openbare verlichting',
   })
-  expect(marker.querySelector('img')).toHaveAttribute(
-    'src',
-    '/assets/images/feature-selected-marker.svg'
+  fireEvent.click(firstMarker, { detail: 1 })
+  const secondMarker = screen.getByRole('button', {
+    name: 'Bestaande melding: Afval op straat',
+  })
+  secondMarker.focus()
+  fireEvent.click(secondMarker, { detail: 1 })
+
+  const popup = screen.getByRole('dialog', {
+    name: 'Bestaande melding: Afval op straat',
+  })
+  expect(
+    await within(popup).findByText('Hectometerpaal N639-11.9')
+  ).toBeVisible()
+  expect(secondMarker).toHaveFocus()
+  await act(async () => firstAddress.resolve({ weergave_naam: 'Oud adres' }))
+  expect(within(popup).queryByText('Oud adres')).not.toBeInTheDocument()
+
+  const filter = screen.getByRole('checkbox', { name: 'Wegen' })
+  filter.focus()
+  fireEvent.click(screen.getByTestId('incident-map'))
+  expect(popup).not.toBeInTheDocument()
+  expect(filter).toHaveFocus()
+})
+
+it('opens the report popup on mobile and keeps the filters available', async () => {
+  vi.mocked(useMediaQuery).mockReturnValue(true)
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  renderMap()
+  const marker = await screen.findByTitle(
+    'Bestaande melding: Openbare verlichting'
   )
-  fireEvent.click(screen.getByRole('button', { name: /^Sluit$/ }))
-  await waitFor(() =>
-    expect(screen.getByRole('checkbox', { name: 'Wegen' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument()
+  fireEvent.click(marker, { detail: 1 })
+
+  const popup = await within(screen.getByTestId('incident-map')).findByRole(
+    'dialog',
+    { name: 'Bestaande melding: Openbare verlichting' }
   )
-  expect(screen.queryByText('Hectometerpaal N639-11.9')).not.toBeInTheDocument()
+  const close = within(popup).getByRole('button', { name: 'Sluit' })
+  expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull()
+  expect(
+    await within(popup).findByText('Hectometerpaal N639-11.9')
+  ).toBeVisible()
+  expect(close).toHaveFocus()
+
+  fireEvent.click(close)
+  expect(popup).not.toBeInTheDocument()
+  expect(marker).toHaveFocus()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Toon Filters' }))
+  const filters = await screen.findByRole('dialog', { name: 'Filters' })
+  expect(within(filters).getByRole('checkbox', { name: 'Wegen' })).toBeVisible()
 })
 
 it('shows a report loading error on the incident map without a location-picker instruction', async () => {

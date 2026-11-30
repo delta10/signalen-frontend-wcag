@@ -105,11 +105,12 @@ These reports are separate from the custom layers below and do not require a
 `base.map.layers` entry.
 
 The incident map and location pickers share `usePublicSignals` for fetching,
-`PublicSignalMarkers` for category icons and marker selection, and
-`PublicSignalDetails` for category, date and optional address details. The incident
-map applies its own category filters and uses its sidebar; the location pickers
-limit reports to the form's selected categories and show details in a popup
-without changing the form selection.
+`PublicSignalMarkers` for marker selection, and `PublicSignalDetails` for report
+details. The incident map and location pickers use the same marker popup on
+desktop and mobile. The incident map includes the nearest address when available.
+On mobile, selecting a report closes the filters panel to reveal the map popup.
+The location pickers show reports for the form's selected categories and keep
+the form selection when you open a report.
 
 - `find_address_in_distance`: Search radius in meters when finding an address near a selected location.
 - `minimal_zoom`: Minimum zoom level required before users can select a location.

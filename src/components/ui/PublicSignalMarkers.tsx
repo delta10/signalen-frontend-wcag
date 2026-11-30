@@ -10,7 +10,11 @@ type PublicSignalMarkersProps = {
   signals: PublicSignal[]
   categories: ParentCategory[]
   selectedSignalId: string | null
-  onSelect: (signal: PublicSignal, button: HTMLButtonElement) => void
+  onSelect: (
+    signal: PublicSignal,
+    button: HTMLButtonElement,
+    focusPopup: boolean
+  ) => void
 }
 
 export const PublicSignalMarkers = ({
@@ -54,7 +58,7 @@ export const PublicSignalMarkers = ({
           }}
           onClick={(event) => {
             event.stopPropagation()
-            onSelect(signal, event.currentTarget)
+            onSelect(signal, event.currentTarget, event.detail === 0)
           }}
         >
           {iconUrl ? (

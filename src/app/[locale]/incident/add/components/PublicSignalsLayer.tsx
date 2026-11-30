@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Popup, useMap } from 'react-map-gl/maplibre'
+import { useMap } from 'react-map-gl/maplibre'
 import { usePublicSignals } from '@/hooks/usePublicSignals'
 import { PublicSignalMarkers } from '@/components/ui/PublicSignalMarkers'
-import { PublicSignalDetails } from '@/components/ui/PublicSignalDetails'
+import { PublicSignalPopup } from '@/components/ui/PublicSignalPopup'
 import { useFormStore } from '@/store/form_store'
 
 export const PublicSignalsLayer = () => {
@@ -43,30 +43,7 @@ export const PublicSignalsLayer = () => {
         }}
       />
       {selectedSignal && (
-        <Popup
-          longitude={selectedSignal.geometry.coordinates[0]}
-          latitude={selectedSignal.geometry.coordinates[1]}
-          offset={24}
-          maxWidth="280px"
-          closeButton={false}
-          onClose={closeDetails}
-          className="public-signal-popup"
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (['Enter', ' ', 'Escape'].includes(event.key))
-                event.stopPropagation()
-              if (event.key === 'Escape') closeDetails()
-            }}
-          >
-            <PublicSignalDetails
-              feature={selectedSignal}
-              onClose={closeDetails}
-              compact
-            />
-          </div>
-        </Popup>
+        <PublicSignalPopup signal={selectedSignal} onClose={closeDetails} />
       )}
     </>
   )
