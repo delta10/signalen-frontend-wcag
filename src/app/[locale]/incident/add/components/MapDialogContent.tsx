@@ -69,6 +69,7 @@ const MapDialogContent = ({
     setIsMapSelected,
     locationMarker,
     locationStatus,
+    locationStatusKey,
     selectCurrentLocation,
     objectDisplayName,
     featureList,
@@ -122,7 +123,7 @@ const MapDialogContent = ({
   return (
     <>
       <div role="status" aria-atomic="true" className="sr-only">
-        <span key={locationMarker?.join(',')}>{locationStatus}</span>
+        <span key={locationStatusKey}>{locationStatus}</span>
       </div>
       <AlertDialog
         type="error"
