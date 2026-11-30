@@ -3,7 +3,11 @@ import type { Feature, Point } from 'geojson'
 import type { MapRef } from 'react-map-gl/maplibre'
 import { useConfig } from '@/contexts/ConfigContext'
 import { createSignalsClient } from '@/services/client/api-client'
-import type { CancelablePromise, SignalsClient } from '@/services/client'
+import type {
+  CancelablePromise,
+  PaginatedCategoryList,
+  SignalsClient,
+} from '@/services/client'
 import type { ParentCategory } from '@/types/category'
 
 type PublicSignalsResponse = Awaited<
@@ -63,16 +67,24 @@ export const usePublicSignals = (
     subCategory,
   ])
   const [result, setResult] = useState<PublicSignalsResult | null>(null)
+  const [categoryAttempt, setCategoryAttempt] = useState(0)
   const [categoryResult, setCategoryResult] = useState<{
     client: SignalsClient
-    categories: ParentCategory[]
+    attempt: number
+    categories: ParentCategory[] | null
   } | null>(null)
   const client = useMemo(
     () => createSignalsClient(config.baseUrlApi),
     [config.baseUrlApi]
   )
-  const categories =
-    categoryResult?.client === client ? categoryResult.categories : []
+  const currentCategoryResult =
+    categoryResult?.client === client &&
+    categoryResult.attempt === categoryAttempt
+      ? categoryResult
+      : null
+  const categories = currentCategoryResult?.categories ?? []
+  const categoryLoadFailed =
+    filter !== undefined && currentCategoryResult?.categories === null
   const enabled =
     !filter ||
     Boolean(
@@ -89,30 +101,56 @@ export const usePublicSignals = (
 
   useEffect(() => {
     let active = true
-    const request = client.v1.v1PublicTermsCategoriesList()
-    request
-      .then((response) => {
-        if (active) {
+    let request: CancelablePromise<PaginatedCategoryList> | undefined
+    const loadCategories = async () => {
+      const parents: ParentCategory[] = []
+      try {
+        for (let page = 1; ; page += 1) {
+          request = client.v1.v1PublicTermsCategoriesList(page)
+          const response = await request
+          if (!active) return
+
           // The generated client does not describe nested categories correctly.
-          const parents = (response.results ??
-            []) as unknown as ParentCategory[]
+          parents.push(
+            ...((response.results ?? []) as unknown as ParentCategory[])
+          )
+          if (!response._links?.next?.href) break
+        }
+
+        setCategoryResult({
+          client,
+          attempt: categoryAttempt,
+          categories: parents.filter(
+            (category) => category.is_public_accessible
+          ),
+        })
+      } catch {
+        if (active) {
           setCategoryResult({
             client,
-            categories: parents.filter(
-              (category) => category.is_public_accessible
-            ),
+            attempt: categoryAttempt,
+            categories: null,
           })
         }
-      })
-      .catch(() => {
-        // The overview can still show reports, but the picker needs to verify
-        // that the selected subcategory is public before requesting reports.
-      })
+      }
+    }
+    void loadCategories()
+
     return () => {
       active = false
-      request.cancel()
+      request?.cancel()
     }
-  }, [client])
+  }, [client, categoryAttempt])
+
+  useEffect(() => {
+    if (!map || !categoryLoadFailed) return
+
+    const retryCategories = () => setCategoryAttempt(categoryAttempt + 1)
+    map.on('moveend', retryCategories)
+    return () => {
+      map.off('moveend', retryCategories)
+    }
+  }, [map, categoryAttempt, categoryLoadFailed])
 
   useEffect(() => {
     if (!map || !enabled) return

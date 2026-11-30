@@ -532,3 +532,65 @@ it('waits for category metadata before requesting reports even when the subcateg
   expect(api.v1PublicSignalsGeographyRetrieve).toHaveBeenCalledTimes(1)
   expect(screen.getByTestId('public-marker')).toBeInTheDocument()
 })
+
+it('waits for all category pages before requesting reports for a public subcategory on page two', async () => {
+  const lastPage = deferred<typeof categoryResults>()
+  api.v1PublicTermsCategoriesList
+    .mockReturnValueOnce(
+      response({
+        results: [categoryResults.results[1]],
+        _links: { next: { href: 'https://example.test/categories/?page=2' } },
+      })
+    )
+    .mockReturnValueOnce(
+      response({
+        results: [roadsCategory],
+        _links: { next: { href: 'https://example.test/categories/?page=3' } },
+      })
+    )
+    .mockReturnValueOnce(lastPage.request)
+  renderLayer()
+
+  await waitFor(() =>
+    expect(api.v1PublicTermsCategoriesList.mock.calls).toEqual([[1], [2], [3]])
+  )
+  expect(api.v1PublicSignalsGeographyRetrieve).not.toHaveBeenCalled()
+
+  await act(async () => lastPage.resolve({ results: [] }))
+  expect(api.v1PublicSignalsGeographyRetrieve).toHaveBeenCalledTimes(1)
+  expect(
+    screen.getByRole('button', {
+      name: 'Bestaande melding: Openbare verlichting',
+    })
+  ).toBeInTheDocument()
+})
+
+it('silently retries category metadata on map movement before requesting reports', async () => {
+  const first = deferred<typeof categoryResults>()
+  const retry = deferred<typeof categoryResults>()
+  api.v1PublicTermsCategoriesList
+    .mockReturnValueOnce(first.request)
+    .mockReturnValueOnce(retry.request)
+  renderLayer()
+
+  await act(async () => first.reject(new Error('unavailable')))
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(api.v1PublicSignalsGeographyRetrieve).not.toHaveBeenCalled()
+
+  map.getBounds.mockReturnValue(bounds(4.84))
+  await emit('moveend')
+  await emit('moveend')
+  expect(api.v1PublicTermsCategoriesList).toHaveBeenCalledTimes(2)
+  expect(api.v1PublicSignalsGeographyRetrieve).not.toHaveBeenCalled()
+
+  await act(async () => retry.resolve(categoryResults))
+  expect(api.v1PublicSignalsGeographyRetrieve).toHaveBeenCalledExactlyOnceWith(
+    '4.84,51.51,4.85,51.53',
+    ['openbare-verlichting'],
+    undefined,
+    undefined,
+    [roadsCategory.slug]
+  )
+  expect(screen.getByTestId('public-marker')).toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
