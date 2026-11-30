@@ -13,7 +13,7 @@ import {
   useMap,
   ViewState,
 } from 'react-map-gl/maplibre'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Address, PublicQuestion } from '@/types/form'
 import { debounce, uniqBy } from '@/lib/utils/utils'
 import { useFormStore } from '@/store/form_store'
@@ -35,6 +35,7 @@ import { useWindowSize } from 'usehooks-ts'
 import { useConfig } from '@/contexts/ConfigContext'
 import { generateFeatureId } from '@/lib/utils/features'
 import { ExtendedFeature } from '@/types/map'
+import { setCurrentLocation } from '@/lib/utils/LocationUtils'
 import {
   isCoordinateOutsideRestrictedArea,
   isPointOutsideRestrictedArea,
@@ -66,6 +67,7 @@ function useMapDialog(
   const [isAerialPhoto, setIsAerialPhoto] = useState(false)
 
   const t = useTranslations('describe_add.map')
+  const format = useFormatter()
 
   const closeAlertDialogOnBackdropClick = (
     event: MouseEvent<HTMLDialogElement>
@@ -190,8 +192,7 @@ function useMapDialog(
         }
       }
     }
-    const element = document.getElementsByClassName('maplibregl-canvas')
-    const canvas = element[1]
+    const canvas = dialogMap?.getCanvas()
     const debouncedHandler = debounce(keyDownHandler, 500)
     const eventHandler = (event: Event) => {
       if (event instanceof KeyboardEvent) debouncedHandler(event)
@@ -371,6 +372,76 @@ function useMapDialog(
       ? aerialPhotoMapStyle
       : getMapStyleUrl(config, isDarkMode)
 
+  const locationMarker =
+    marker.length === 2 &&
+    marker[0] !== 0 &&
+    marker[1] !== 0 &&
+    (isMapSelected === null || isMapSelected)
+      ? marker
+      : null
+  const address = formState.address
+  const selectedAddress =
+    address &&
+    address.coordinates[0] === marker[1] &&
+    address.coordinates[1] === marker[0]
+      ? address.weergave_naam
+      : null
+  const pinStatus = locationMarker
+    ? selectedAddress
+      ? t('location_status_address', { address: selectedAddress })
+      : t('pinned_location')
+    : ''
+  let locationStatus = pinStatus
+  let locationStatusKey = locationMarker?.join(',')
+
+  if (isAssetSelect) {
+    const { selectedFeatures } = formState
+    if (selectedFeatures.length > 0) {
+      const labels = selectedFeatures.map(
+        ({ label, description, geometry }) => {
+          const name =
+            label?.trim() || description?.trim() || objectDisplayName.singular
+          if (
+            address?.weergave_naam &&
+            geometry.type === 'Point' &&
+            geometry.coordinates[0] === address.coordinates[0] &&
+            geometry.coordinates[1] === address.coordinates[1]
+          ) {
+            return t('asset_status_at_address', {
+              asset: name,
+              address: address.weergave_naam,
+            })
+          }
+          return name
+        }
+      )
+
+      locationStatus = t('selected_assets_status', {
+        assets: format.list<string>(labels),
+      })
+      locationStatusKey = `assets:${selectedFeatures
+        .map((feature) => feature.internal_id)
+        .join(',')}`
+    } else {
+      locationStatus = [t('no_assets_selected_status'), pinStatus]
+        .filter(Boolean)
+        .join(' ')
+    }
+  }
+
+  const selectCurrentLocation = () => {
+    setCurrentLocation(
+      config,
+      (lat, lng) => {
+        updatePosition(lat, lng)
+        if (!isAssetSelect) setIsMapSelected(true)
+      },
+      setError,
+      dialogRef,
+      t
+    )
+  }
+
   return {
     dialogMap,
     dialogRef,
@@ -378,10 +449,12 @@ function useMapDialog(
     config,
     viewState,
     setViewState,
-    marker,
     updatePosition,
-    isMapSelected,
     setIsMapSelected,
+    locationMarker,
+    locationStatus,
+    locationStatusKey,
+    selectCurrentLocation,
     objectDisplayName,
     featureList,
     assetSelectFeatureLabel,
