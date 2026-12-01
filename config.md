@@ -93,6 +93,25 @@ Street/road names and hectometer posts are shown together in the existing search
 
 Map settings are configured at `base.map`.
 
+The desktop and mobile location pickers automatically show public reports from
+`/signals/v1/public/signals/geography/` for the selected main category and
+subcategory within the visible map area. Both category slugs and the map bounds
+are sent to the API once the public categories endpoint confirms the selected
+subcategory is public. Reports refresh after panning, zooming or changing
+category. Opening a report shows its category and date without changing the
+selected location or selected assets. Category icons come from the
+public categories endpoint; a fallback marker is used if an icon is unavailable.
+These reports are separate from the custom layers below and do not require a
+`base.map.layers` entry.
+
+The incident map and location pickers share `usePublicSignals` for fetching,
+`PublicSignalMarkers` for marker selection, and `PublicSignalDetails` for report
+details. The incident map and location pickers use the same marker popup on
+desktop and mobile. The incident map includes the nearest address when available.
+On mobile, selecting a report closes the filters panel to reveal the map popup.
+The location pickers show reports for the form's selected categories and keep
+the form selection when you open a report.
+
 - `find_address_in_distance`: Search radius in meters when finding an address near a selected location.
 - `minimal_zoom`: Minimum zoom level required before users can select a location.
 - `default_zoom`: Initial map zoom level.
