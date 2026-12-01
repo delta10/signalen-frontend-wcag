@@ -30,9 +30,11 @@
 }
 
 .public-signal-close {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
   display: grid;
   place-items: center;
-  flex-shrink: 0;
   inline-size: 32px;
   block-size: 32px;
   border: 0;
