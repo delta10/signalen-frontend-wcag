@@ -293,7 +293,7 @@ const MapDialogMobileContent = ({
               <Marker
                 latitude={locationMarker[0]}
                 longitude={locationMarker[1]}
-                style={{ zIndex: 2 }}
+                style={{ zIndex: 2, pointerEvents: 'none' }}
               >
                 <MapMarker />
               </Marker>
