@@ -12,7 +12,14 @@ The frontend can easily be customized by configuring a single JSON file.
 
 ## Getting started as a developer
 
-First, install the dependencies:
+Use Node.js 26. With nvm, install and select the version specified in `.nvmrc`:
+
+```sh
+nvm install
+nvm use
+```
+
+Then, install the dependencies:
 
 ```sh
 npm install
