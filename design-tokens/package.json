@@ -4,5 +4,10 @@
   "private": true,
   "dependencies": {
     "style-dictionary": "5.7.1"
+  },
+  "overrides": {
+    "@bundled-es-modules/glob": {
+      "glob": "14.0.9"
+    }
   }
 }

@@ -51,7 +51,7 @@
     "axios-retry": "4.5.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "form-data": "4.0.6",
     "geojson": "0.5.0",
     "immer": "10.1.1",
@@ -93,13 +93,16 @@
     "npm-check-updates": "22.2.7",
     "postcss": "8",
     "prettier": "3.6.2",
-    "rimraf": "6.0.1",
+    "rimraf": "6.1.4",
     "style-dictionary": "5.7.1",
     "tailwindcss": "3.4.19",
     "typescript": "5",
     "vitest": "4.1.12"
   },
   "overrides": {
+    "@bundled-es-modules/glob": {
+      "glob": "14.0.9"
+    },
     "tailwindcss": {
       "postcss-selector-parser": "7.1.6",
       "postcss-nested": {
