@@ -1,7 +1,9 @@
 'use client'
 
 import React from 'react'
-import { LinkButton, Icon } from '@/components/index'
+import { useStaff } from '../incident/components/StaffContext'
+import { useReportSteps } from '../incident/components/Stepper'
+import { Heading, LinkButton, Icon } from '@/components/index'
 import { useTranslations } from 'next-intl'
 import { usePathname, useRouter } from '@/routing/navigation'
 import { FormStep } from '@/types/form'
@@ -18,6 +20,24 @@ const FormProgress = ({ children }: FormProgressProps) => {
   const router = useRouter()
   const pathname = usePathname()
   const step = getCurrentStep(pathname)
+
+  const session = useStaff()
+  const labels = useReportSteps()
+
+  if (session)
+    return (
+      <div>
+        <Heading level={1}>
+          {step}. {labels[step - 1]}
+        </Heading>
+        <div className="lg:hidden flex mt-3 flex-col">
+          <span className="sr-only">
+            {t('pre_heading', { current: step, max: labels.length })}
+          </span>
+          <ProgressBar value={step / labels.length} />
+        </div>
+      </div>
+    )
 
   const back = () => {
     const previousStep = getPreviousStepPath(step)

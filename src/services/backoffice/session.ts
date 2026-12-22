@@ -63,7 +63,27 @@ export async function getStaffSession({ baseUrlApi, oidc }: AppConfig) {
   const api = createSignalsClient(baseUrlApi, credentials.getToken).v1
   try {
     const user = await api.v1PrivateMeRetrieve()
-    return { logout: credentials.logout, api, userId: user.id }
+    const can = (code: string) =>
+      user.is_superuser || user.permissions?.some((p) => p.codename === code)
+    return {
+      logout: credentials.logout,
+      api,
+      userId: user.id,
+      canEditTexts: can('sia_statusmessagetemplate_write'),
+      canAccessSettings: [
+        'view_group',
+        'add_group',
+        'change_group',
+        'add_user',
+        'change_user',
+        'view_department',
+        'add_department',
+        'change_department',
+        'view_category',
+        'change_category',
+        'sia_signal_report',
+      ].some(can),
+    }
   } catch (error) {
     if (error instanceof ApiError && [401, 403].includes(error.status))
       return null

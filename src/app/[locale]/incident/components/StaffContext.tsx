@@ -14,7 +14,6 @@ import { getStaffSession, StaffSession } from '@/services/backoffice/session'
 import { useFormStore } from '@/store/form_store'
 import { pathToStep, redirect, usePathname } from '@/routing/navigation'
 import { FormStep } from '@/types/form'
-import { NextLinkWrapper } from '@/components/ui/NextLinkWrapper'
 
 const StaffContext = createContext<StaffSession | null>(null)
 export const useStaff = () => useContext(StaffContext)
@@ -85,31 +84,5 @@ export function StaffProvider({ children }: PropsWithChildren) {
   }
   return (
     <StaffContext.Provider value={session}>{children}</StaffContext.Provider>
-  )
-}
-
-export function StaffMenu() {
-  const session = useStaff()
-  const t = useTranslations('backoffice')
-  if (!session) return null
-
-  return (
-    <nav
-      aria-label={t('navigation')}
-      className="flex flex-wrap items-center gap-x-5 gap-y-3 font-semibold"
-    >
-      <Link href="/manage/incidents">{t('overview')}</Link>
-      <NextLinkWrapper href="/incident">{t('report')}</NextLinkWrapper>
-      <Link href="/manage/signalering">{t('monitoring')}</Link>
-      <LinkButton
-        inline
-        onClick={() => {
-          useFormStore.getState().resetForm()
-          session.logout()
-        }}
-      >
-        {t('logout')}
-      </LinkButton>
-    </nav>
   )
 }

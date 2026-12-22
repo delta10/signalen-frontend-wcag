@@ -22,7 +22,19 @@ async function setupStaff(page: Page, draft: Partial<FormStoreState>) {
       expect(request.headers().authorization).toBeUndefined()
     }
     const responses: Record<string, unknown> = {
-      '/signals/v1/private/me/': { id: 42 },
+      '/signals/v1/private/me/': { id: 42, is_superuser: true },
+      '/signals/v1/private/search/':
+        searchParams.get('page') === '1'
+          ? {
+              count: 2,
+              results: [{ id: 14, id_display: 'SIG-14', text: 'Fiets' }],
+              _links: { next: { href: '?page=2' } },
+            }
+          : {
+              count: 2,
+              results: [{ id: 15, id_display: 'SIG-15', text: 'Bakfiets' }],
+              _links: { previous: { href: '?page=1' } },
+            },
       '/signals/v1/private/sources/':
         searchParams.get('page') === '1'
           ? {
@@ -62,17 +74,24 @@ test('staff can override classification and submit a private report', async ({
     'href',
     '/manage/incidents'
   )
-  const category = page.getByRole('combobox', { name: 'Categorie' })
+  const category = page.getByRole('combobox', { name: 'Subcategorie' })
 
   await page
     .getByRole('textbox', { name: /Waar gaat het om/ })
     .fill('De afvalbak bij het bankje in het park is vol.')
-  await expect(category).toHaveValue('overig/overig')
-  await category.selectOption('afval/afvalbak')
-  await page.getByRole('combobox', { name: 'Bron' }).selectOption('Telefoon')
-  await page.getByRole('combobox', { name: 'Prioriteit' }).selectOption('high')
-  await page.getByRole('combobox', { name: 'Type' }).selectOption('REQ')
-  await expect(category).toHaveValue('afval/afvalbak')
+  await expect(category).toHaveValue('Overig – Overig')
+  await category.fill('Afvalbak')
+  await page.getByRole('option', { name: 'Afval – Afvalbak' }).click()
+  await page
+    .getByRole('combobox', { name: 'Hoe komt de melding binnen?' })
+    .selectOption('Telefoon')
+  await expect(page.getByRole('radio', { name: 'Normaal' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Hoog' }).check()
+  await expect(
+    page.getByRole('radio', { name: 'Melding', exact: true })
+  ).toBeChecked()
+  await page.getByRole('radio', { name: 'Aanvraag' }).check()
+  await expect(category).toHaveValue('Afval – Afvalbak')
   const scan = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
@@ -104,7 +123,9 @@ test('staff can override classification and submit a private report', async ({
   await expect(page.getByText('SIG-123')).toBeVisible()
   await menu.getByRole('link', { name: 'Melden' }).click()
   await expect(page.getByRole('textbox')).toHaveValue('')
-  await expect(page.getByLabel('Bron')).toHaveValue('')
+  await expect(page.getByLabel('Hoe komt de melding binnen?')).toHaveValue(
+    'Telefoon'
+  )
 })
 
 test('signing in with a draft returns to staff fields and changing category invalidates later steps', async ({
@@ -116,13 +137,25 @@ test('signing in with a draft returns to staff fields and changing category inva
   })
   await page.goto('/nl/incident/samenvatting')
   await expect(page.getByRole('textbox')).toHaveValue('Kapotte afvalbak')
-  await page.getByLabel('Categorie').selectOption('afval/afvalbak')
-  await page.getByLabel('Bron').selectOption('Balie')
+  const category = page.getByRole('combobox', { name: 'Subcategorie' })
+  await category.fill('Afvalbak')
+  await category.press('ArrowDown')
+  await category.press('Enter')
+  await expect(category).toHaveValue('Afval – Afvalbak')
+  await page.getByLabel('Hoe komt de melding binnen?').selectOption('Balie')
   await page.getByRole('button', { name: 'Volgende' }).click()
   await expect(page).toHaveURL(/incident\/vulaan/)
+  await page.evaluate(() =>
+    localStorage.setItem('signalen.staff.42.source', 'Telefoon')
+  )
   for (const step of ['contact', 'samenvatting']) {
     await page.goto('/nl/incident/' + step)
-    await expect(page.getByLabel('Categorie')).toHaveValue('afval/afvalbak')
+    await expect(page.getByLabel('Hoe komt de melding binnen?')).toHaveValue(
+      'Balie'
+    )
+    await expect(
+      page.getByRole('combobox', { name: 'Subcategorie' })
+    ).toHaveValue('Afval – Afvalbak')
   }
 })
 
@@ -137,4 +170,70 @@ test('rejected credentials do not expose staff fields', async ({ page }) => {
     page.getByRole('navigation', { name: 'Medewerkers' })
   ).toHaveCount(0)
   await expect(page.getByRole('combobox')).toHaveCount(0)
+})
+
+test('remembers only an available source for the current staff member', async ({
+  page,
+}) => {
+  await setupStaff(page, {})
+  await page.goto('/nl/incident')
+  const source = page.getByLabel('Hoe komt de melding binnen?')
+  await source.selectOption('Balie')
+  await source.selectOption('Telefoon')
+  await page.reload()
+  await expect(source).toHaveValue('Telefoon')
+  await page.evaluate(() => {
+    localStorage.setItem('signalen.staff.42.source', 'Removed')
+    localStorage.setItem('signalen.staff.43.source', 'Balie')
+  })
+  await page.reload()
+  await expect(source).toHaveValue('')
+})
+
+test('staff search links to the matching backoffice report', async ({
+  page,
+}) => {
+  await setupStaff(page, {})
+  await page.goto('/nl/incident')
+  const search = page.getByRole('searchbox')
+  await search.fill('Fiets')
+  await search.press('Enter')
+  const result = page.getByRole('link', { name: 'SIG-14 – Fiets' })
+  await expect(result).toHaveAttribute('href', '/manage/incident/14')
+  await page.getByRole('button', { name: 'Volgende resultaten' }).click()
+  await expect(
+    page.getByRole('link', { name: 'SIG-15 – Bakfiets' })
+  ).toHaveAttribute('href', '/manage/incident/15')
+  await page.getByRole('button', { name: 'Vorige resultaten' }).click()
+  await expect(result).toBeVisible()
+  await search.press('Escape')
+  await expect(result).toHaveCount(0)
+})
+
+test('staff fields identify missing source and subcategory', async ({
+  page,
+}) => {
+  await setupStaff(page, {})
+  await page.route('**/signals/category/prediction', (route) =>
+    route.fulfill({
+      json: {
+        hoofdrubriek: [['/terms/categories/unknown'], [1]],
+        subrubriek: [[], [0]],
+      },
+    })
+  )
+  await page.goto('/nl/incident')
+  await page.getByRole('textbox').fill('Er staat een fiets in het park.')
+  const source = page.getByLabel('Hoe komt de melding binnen?')
+  const category = page.getByRole('combobox', { name: 'Subcategorie' })
+  await expect(source).toBeVisible()
+  await page.getByRole('button', { name: 'Volgende' }).click()
+  await expect(source).toHaveAttribute('aria-invalid', 'true')
+  await expect(source).toHaveAccessibleDescription(
+    'Kies een bron uit de lijst.'
+  )
+  await expect(category).toHaveAttribute('aria-invalid', 'true')
+  await expect(category).toHaveAccessibleDescription(
+    'Kies een subcategorie uit de lijst.'
+  )
 })

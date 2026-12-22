@@ -98,6 +98,12 @@ const IncidentSummaryForm = () => {
           </Heading>
         </SummaryGridHeading>
         <SummaryGridMain className="flex flex-col gap-4">
+          {staff && (
+            <IncidentSummaryFormItem
+              title={tStaff('source')}
+              value={staff.source}
+            />
+          )}
           <IncidentSummaryFormItem
             title={tStepReport('form.describe_textarea_heading')}
             value={formState.description}
@@ -107,10 +113,6 @@ const IncidentSummaryForm = () => {
               <IncidentSummaryFormItem
                 title={tStaff('category')}
                 value={staff.categoryLabel}
-              />
-              <IncidentSummaryFormItem
-                title={tStaff('source')}
-                value={staff.source}
               />
               <IncidentSummaryFormItem
                 title={tStaff('priority')}

@@ -1,0 +1,133 @@
+.staff-layout {
+  --utrecht-page-header-content-max-inline-size: 100%;
+  --utrecht-page-header-content-padding-block-start: 0.4rem;
+  --utrecht-page-header-content-padding-block-end: 0.4rem;
+  --utrecht-page-body-content-max-inline-size: 92rem;
+  --utrecht-page-body-content-padding-block-start: 1.5rem;
+}
+
+.staff-layout .utrecht-page-header {
+  border-block-end: 4px solid var(--basis-color-default-bg-hover);
+}
+.staff-layout .utrecht-page-header__content > div {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+}
+.staff-layout .utrecht-page-header img {
+  max-block-size: 2.5rem;
+  inline-size: auto;
+}
+.staff-layout nav .utrecht-link {
+  color: inherit;
+  text-decoration: none;
+  padding-block: 0.3rem;
+}
+.staff-layout nav .utrecht-link:hover,
+.staff-layout nav .staff-current {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+  text-decoration-thickness: 2px;
+}
+.staff-layout nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.staff-search {
+  flex: 1 1 16rem;
+  max-width: 26rem;
+  margin-inline-end: auto;
+}
+.staff-results:not(:empty) {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 10;
+  max-height: 50vh;
+  overflow: auto;
+  background: var(--basis-color-default-bg-document);
+  border: 1px solid currentColor;
+  padding: 0.5rem;
+}
+
+.staff-content {
+  --utrecht-article-max-inline-size: 100%;
+  --utrecht-select-max-inline-size: 100%;
+  --utrecht-textbox-max-inline-size: 100%;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+@media (min-width: 64rem) {
+  .staff-content {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 2fr);
+    gap: 2rem;
+    padding-inline: 2rem;
+  }
+}
+.staff-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.5rem;
+}
+.staff-steps li + li {
+  margin-block-start: 1.5rem;
+}
+.staff-steps li + li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(1.25rem - 1px);
+  inset-block-end: 50%;
+  height: 4rem;
+  border-inline-start: 2px solid #737373;
+}
+.staff-steps span {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #666;
+  color: white;
+  font-size: 0.8rem;
+}
+.staff-steps [aria-current] {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+.staff-steps [aria-current] span {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
+  background: var(--basis-color-action-1-inverse-bg-default);
+  color: var(--basis-color-action-1-inverse-color-default);
+}
+.staff-content main {
+  gap: 1.75rem;
+}
+.staff-content .utrecht-radio-button {
+  --utrecht-radio-button-checked-background-color: var(
+    --basis-color-default-bg-document
+  );
+  --utrecht-radio-button-checked-color: var(--basis-form-control-accent-color);
+  --utrecht-radio-button-icon-size: 50%;
+}
+.staff-content .utrecht-radio-group .utrecht-form-field {
+  margin-block-start: 0.75rem;
+}
+.staff-content .incident-actions {
+  width: 100%;
+  justify-content: flex-end;
+  background: var(--basis-color-default-bg-subtle);
+  padding: 0.75rem 1rem;
+}
+.staff-content .incident-actions > :first-child:not(:only-child) {
+  margin-inline-end: auto;
+}

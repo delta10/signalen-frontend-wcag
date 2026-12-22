@@ -59,6 +59,10 @@ export type AerialPhotoMapConfiguration = {
 }
 
 export type AppConfig = {
+  featureFlags?: {
+    showStandardTextAdminV1?: boolean
+    showStandardTextAdminV2?: boolean
+  }
   oidc?: {
     authEndpoint: string
     clientId: string

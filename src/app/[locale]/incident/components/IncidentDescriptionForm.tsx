@@ -42,7 +42,7 @@ import {
   StaffOptions,
 } from '@/services/backoffice/options'
 import { PriorityEnum } from '@/services/client'
-import { StaffFields } from './StaffFields'
+import { StaffFields, StaffSource, sourceKey } from './StaffFields'
 
 const MAX_DESCRIPTION_LENGTH = 1000
 
@@ -67,26 +67,14 @@ export const IncidentDescriptionForm = () => {
     router.prefetch('/incident/add')
   }, [router])
 
-  useEffect(() => {
-    if (!session) return
-    let cancelled = false
-    getStaffOptions(config.baseUrlApi, session).then(
-      (result) => {
-        if (!cancelled) setOptions(result)
-      },
-      () => {
-        if (!cancelled) setOptions(null)
-      }
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [session, config.baseUrlApi, attempt])
-
   const incidentDescriptionFormSchema = z.object({
     staff: z
       .object({
-        category: z.string().min(1),
+        category: z
+          .string()
+          .refine((value) =>
+            options?.categories.some((option) => option.value === value)
+          ),
         source: z.string().min(1),
         priority: z.enum(priorities),
         type: z.enum(reportTypes),
@@ -129,6 +117,30 @@ export const IncidentDescriptionForm = () => {
   })
   const { register, getFieldState, setValue } = form
 
+  useEffect(() => {
+    if (!session) return
+    let cancelled = false
+    getStaffOptions(config.baseUrlApi, session).then(
+      (result) => {
+        if (cancelled) return
+        const saved =
+          formState.staff?.source ??
+          localStorage.getItem(sourceKey(session.userId))
+        setValue(
+          'staff.source',
+          saved && result.sources.includes(saved) ? saved : ''
+        )
+        setOptions(result)
+      },
+      () => {
+        if (!cancelled) setOptions(null)
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [session, config.baseUrlApi, attempt, formState.staff?.source, setValue])
+
   const description = useWatch({ control: form.control, name: 'description' })
   const debouncedDescription = useDebounce(description, 100)
 
@@ -159,7 +171,7 @@ export const IncidentDescriptionForm = () => {
           !getFieldState('staff.category').isDirty &&
           options?.categories.some((option) => option.value === prediction)
         ) {
-          setValue('staff.category', prediction)
+          setValue('staff.category', prediction, { shouldValidate: true })
         }
         return
       }
@@ -237,27 +249,9 @@ export const IncidentDescriptionForm = () => {
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-8 items-start"
       >
-        <div>
-          <FormFieldTextarea
-            rows={5}
-            description={t('describe_textarea_description')}
-            label={`${t('describe_textarea_heading')} (${tGeneral('form.required_short')})`}
-            errorMessage={form.formState.errors.description?.message}
-            invalid={Boolean(form.formState.errors.description?.message)}
-            required={true}
-            {...form.register('description')}
-            maxLength={MAX_DESCRIPTION_LENGTH}
-          />
-          <Paragraph className="text-sm">
-            {tGeneral('form.characters_count', {
-              current: description?.length ?? 0,
-              max: MAX_DESCRIPTION_LENGTH,
-            })}
-          </Paragraph>
-        </div>
         {session &&
           (options ? (
-            <StaffFields options={options} />
+            <StaffSource sources={options.sources} />
           ) : options === null ? (
             <Alert type="error" role="alert">
               <Paragraph>{tStaff('options_error')}</Paragraph>
@@ -275,6 +269,33 @@ export const IncidentDescriptionForm = () => {
           ) : (
             <Paragraph role="status">{tStaff('loading')}</Paragraph>
           ))}
+        <div className="w-full">
+          <FormFieldTextarea
+            rows={session ? 7 : 5}
+            description={
+              session
+                ? tStaff('description_hint')
+                : t('describe_textarea_description')
+            }
+            label={
+              session
+                ? t('describe_textarea_heading')
+                : `${t('describe_textarea_heading')} (${tGeneral('form.required_short')})`
+            }
+            errorMessage={form.formState.errors.description?.message}
+            invalid={Boolean(form.formState.errors.description?.message)}
+            required={true}
+            {...form.register('description')}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+          />
+          <Paragraph className="text-sm">
+            {tGeneral('form.characters_count', {
+              current: description?.length ?? 0,
+              max: MAX_DESCRIPTION_LENGTH,
+            })}
+          </Paragraph>
+        </div>
+        {session && options && <StaffFields categories={options.categories} />}
         <Fieldset
           invalid={invalidFiles}
           aria-describedby={clsx(descriptionId, {
