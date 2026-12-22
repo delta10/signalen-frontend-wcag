@@ -6,8 +6,9 @@ import { useConfig } from '@/contexts/ConfigContext'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
+import type { PropsWithChildren } from 'react'
 
-const Header = () => {
+const Header = ({ children }: PropsWithChildren) => {
   const config = useConfig()
   const { isDarkMode } = useDarkMode()
   const t = useTranslations('current_organisation')
@@ -55,6 +56,7 @@ const Header = () => {
           ) : (
             logoElement
           )}
+          {children}
           {config && config.base.supportedLanguages.length > 1 && (
             <LanguageSwitch />
           )}

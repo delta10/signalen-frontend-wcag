@@ -2,6 +2,37 @@
   "homepage": {
     "welcome": "1. Describe your report"
   },
+  "backoffice": {
+    "navigation": "Staff",
+    "overview": "Overview",
+    "report": "Report",
+    "monitoring": "Monitoring",
+    "logout": "Log out",
+    "loading": "Loading staff details…",
+    "retry": "Try again",
+    "discard": "Discard report and start again",
+    "session_error": "Your staff session is unavailable. Sign in again via the overview and retry.",
+    "options_error": "The categories and sources could not be loaded.",
+    "details": "Staff details",
+    "category": "Category",
+    "source": "Source",
+    "priority": "Priority",
+    "type": "Type",
+    "choose_category": "Choose a category",
+    "choose_source": "Choose a source",
+    "priorities": {
+      "high": "High",
+      "normal": "Normal",
+      "low": "Low"
+    },
+    "types": {
+      "SIG": "Report",
+      "REQ": "Request",
+      "QUE": "Question",
+      "COM": "Complaint",
+      "MAI": "Major maintenance"
+    }
+  },
   "describe_report": {
     "heading": "Describe your report",
     "form": {

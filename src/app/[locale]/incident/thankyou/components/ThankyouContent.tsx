@@ -1,15 +1,23 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useFormStore } from '@/store/form_store'
+import { useEffect } from 'react'
+import { createFormState, useFormStore } from '@/store/form_store'
 import { stepToPath, useRouter } from '@/routing/navigation'
 import { FormStep } from '@/types/form'
 import { Heading, Paragraph, Button, PreserveData } from '@/components'
 
 export const ThankyouContent = () => {
   const t = useTranslations('describe_thankyou')
-  const { resetForm, formState } = useFormStore()
+  const { resetForm, updateForm, formState } = useFormStore()
   const router = useRouter()
+
+  // Only keep the reference number on a shared staff workstation.
+  useEffect(() => {
+    if (formState.staff && formState.sig_number) {
+      updateForm(createFormState({ sig_number: formState.sig_number }))
+    }
+  }, [formState.staff, formState.sig_number, updateForm])
 
   const resetState = () => {
     resetForm()

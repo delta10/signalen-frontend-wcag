@@ -2,6 +2,37 @@
   "homepage": {
     "welcome": "1. Beschrijf uw melding"
   },
+  "backoffice": {
+    "navigation": "Medewerkers",
+    "overview": "Overzicht",
+    "report": "Melden",
+    "monitoring": "Signalering",
+    "logout": "Uitloggen",
+    "loading": "Medewerkersgegevens laden…",
+    "retry": "Opnieuw proberen",
+    "discard": "Melding wissen en opnieuw beginnen",
+    "session_error": "Uw medewerkerssessie is niet beschikbaar. Log opnieuw in via het overzicht en probeer het opnieuw.",
+    "options_error": "De categorieën en bronnen konden niet worden geladen.",
+    "details": "Gegevens voor medewerkers",
+    "category": "Categorie",
+    "source": "Bron",
+    "priority": "Prioriteit",
+    "type": "Type",
+    "choose_category": "Kies een categorie",
+    "choose_source": "Kies een bron",
+    "priorities": {
+      "high": "Hoog",
+      "normal": "Normaal",
+      "low": "Laag"
+    },
+    "types": {
+      "SIG": "Melding",
+      "REQ": "Aanvraag",
+      "QUE": "Vraag",
+      "COM": "Klacht",
+      "MAI": "Groot onderhoud"
+    }
+  },
   "describe_report": {
     "heading": "Beschrijf uw melding",
     "form": {

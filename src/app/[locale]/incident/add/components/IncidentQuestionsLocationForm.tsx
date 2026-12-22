@@ -17,6 +17,7 @@ import { useConfig } from '@/contexts/ConfigContext'
 export const IncidentQuestionsLocationForm = () => {
   const { formState: formStoreState, updateForm } = useFormStore()
   const config = useConfig()
+  const [loadingQuestions, setLoadingQuestions] = useState(true)
   const [isBlocking, setIsBlocking] = useState(false)
   const [additionalQuestions, setAdditionalQuestions] = useState<
     PublicQuestion[]
@@ -77,6 +78,8 @@ export const IncidentQuestionsLocationForm = () => {
         setAdditionalQuestions(additionalQuestions)
       } catch (e) {
         console.error('Could not fetch additional questions', e)
+      } finally {
+        setLoadingQuestions(false)
       }
     }
 
@@ -135,7 +138,7 @@ export const IncidentQuestionsLocationForm = () => {
         label: question.meta.shortLabel
           ? question.meta.shortLabel
           : question.meta.label,
-        category_url: `/signals/v1/public/terms/categories/${formStoreState.sub_category}/sub_categories/${formStoreState.main_category}`,
+        category_url: `/signals/v1/public/terms/categories/${formStoreState.main_category}/sub_categories/${formStoreState.sub_category}`,
         answer,
       }
     })
@@ -184,7 +187,7 @@ export const IncidentQuestionsLocationForm = () => {
         )}
         <IncidentFormFooter
           errors={methods.formState.errors}
-          blockNext={isBlocking}
+          blockNext={loadingQuestions || isBlocking}
         />
       </form>
     </FormProvider>

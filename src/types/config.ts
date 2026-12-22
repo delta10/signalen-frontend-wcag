@@ -59,6 +59,11 @@ export type AerialPhotoMapConfiguration = {
 }
 
 export type AppConfig = {
+  oidc?: {
+    authEndpoint: string
+    clientId: string
+    realm: string
+  }
   mapStyle?: string
   mapStyleDarkMode?: string
   mapAttribution?: string
