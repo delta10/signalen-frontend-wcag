@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useEventListener } from 'usehooks-ts'
 import { IconChevronRight, IconSearch, IconX } from '@tabler/icons-react'
 import { Button, Link, LinkButton, Textbox } from '@/components'
 import type { StaffSession } from '@/services/backoffice/session'
@@ -10,9 +11,22 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
   const tButton = useTranslations('general.button')
   const [search, setSearch] = useState({ query: '', page: 1, delay: 0 })
   const [results, setResults] = useState<SearchPage | 'error'>()
+  const [dismissed, setDismissed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const summary = useRef<HTMLDivElement>(null)
   const { query, page } = search
+
+  function dismissOutside(event: Event) {
+    if (
+      query &&
+      event.target instanceof Node &&
+      !input.current?.form?.contains(event.target)
+    ) {
+      setDismissed(true)
+    }
+  }
+  useEventListener('pointerdown', dismissOutside)
+  useEventListener('focusin', dismissOutside)
 
   useEffect(() => {
     if (!search.query) return
@@ -35,6 +49,7 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
   }, [api, search])
 
   function runSearch(text: string, page = 1, delay = 0) {
+    setDismissed(false)
     setResults(undefined)
     setSearch({ query: text.trim(), page, delay })
   }
@@ -55,43 +70,48 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
   const response = results === 'error' ? undefined : results
   const reports = response?.results ?? []
   return (
-    <>
-      <form
-        role="search"
-        className="staff-search"
-        onSubmit={(event) => {
+    <form
+      role="search"
+      className="staff-search"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!query) return
+        if (!response || dismissed) runSearch(query)
+        summary.current?.focus()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && query) {
           event.preventDefault()
-          if (!query) return
-          if (!response) runSearch(query)
-          summary.current?.focus()
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') close()
-        }}
-      >
-        <Textbox
-          type="search"
-          ref={input}
-          aria-label={t('search')}
-          placeholder={t('search')}
-          onChange={(event) => runSearch(event.target.value, 1, 350)}
-          className="min-w-0 w-full !max-w-full"
-          required
-        />
-        <Button type="submit" purpose="primary" aria-label={t('submit_search')}>
-          <IconSearch aria-hidden />
-        </Button>
-      </form>
+          event.stopPropagation()
+          close()
+        }
+      }}
+    >
+      <Textbox
+        type="search"
+        ref={input}
+        aria-label={t('search')}
+        placeholder={t('search')}
+        onFocus={() => setDismissed(false)}
+        onChange={(event) => runSearch(event.target.value, 1, 350)}
+        className="min-w-0 w-full !max-w-full"
+        required
+      />
+      <Button type="submit" purpose="primary" aria-label={t('submit_search')}>
+        <IconSearch aria-hidden />
+      </Button>
       <section
-        hidden={!query}
+        hidden={!query || dismissed}
         aria-label={t('search')}
         className="staff-results"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') close()
-        }}
       >
-        <div className="flex items-center justify-between gap-4">
-          <div ref={summary} tabIndex={-1} role="status" className="font-bold">
+        <div className="flex items-center justify-between gap-1">
+          <div
+            ref={summary}
+            tabIndex={-1}
+            role="status"
+            className="text-sm font-bold"
+          >
             {query && !results && t('search_loading')}
             {results === 'error' && t('search_error')}
             {response &&
@@ -103,19 +123,21 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
                 : t('no_results'))}
           </div>
           <LinkButton
+            inline
             type="button"
-            className="inline-flex items-center gap-1"
+            className="inline-flex items-center justify-center !size-8 shrink-0"
+            aria-label={tButton('close')}
             onClick={close}
           >
-            <IconX size={18} aria-hidden /> {tButton('close')}
+            <IconX size={18} aria-hidden />
           </LinkButton>
         </div>
         {reports.length > 0 && (
-          <ul className="mt-2">
+          <ul>
             {reports.map(({ id, id_display, text }) => (
               <li key={id}>
                 <Link href={`/manage/incident/${id}`}>
-                  <span>
+                  <span className="line-clamp-2">
                     <strong>{id_display}</strong> – {text}
                   </span>
                   <IconChevronRight size={20} aria-hidden />
@@ -141,6 +163,6 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
           )}
         </div>
       </section>
-    </>
+    </form>
   )
 }

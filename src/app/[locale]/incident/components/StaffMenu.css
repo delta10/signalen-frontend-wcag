@@ -24,13 +24,14 @@
 }
 
 .staff-search {
+  position: relative;
   display: flex;
   flex: 1 1 12rem;
   min-inline-size: 0;
 }
 
 .staff-search .utrecht-textbox,
-.staff-search button {
+.staff-search > button {
   block-size: 3rem;
   margin: 0;
 }
@@ -39,7 +40,7 @@
   --utrecht-form-control-placeholder-font-style: normal;
 }
 
-.staff-search button {
+.staff-search > button {
   padding: 0;
   inline-size: 3rem;
   flex: none;
@@ -91,11 +92,17 @@
 }
 
 .staff-results {
-  order: 1;
-  flex: 0 0 100%;
-  margin-block-start: 0.75rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--basis-color-default-border-subtle);
+  position: absolute;
+  z-index: 50;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline: 0;
+  max-block-size: min(22rem, 50dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem 0.75rem;
+  background: var(--basis-color-default-bg-document);
+  border: 1px solid var(--basis-color-default-border-subtle);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 24%);
 }
 
 .staff-results li a {
@@ -104,7 +111,7 @@
   justify-content: space-between;
   gap: 1rem;
   overflow-wrap: anywhere;
-  padding: 0.75rem 0.5rem;
+  padding: 0.625rem 0;
   border-block-start: 1px solid var(--basis-color-default-border-subtle);
 }
 
@@ -169,6 +176,15 @@
   font-size: 1rem;
 }
 
+.staff-panel .staff-search {
+  position: static;
+}
+
+.staff-panel .staff-results {
+  inset-block-start: 3rem;
+  max-block-size: calc(100% - 3rem);
+}
+
 .staff-panel :is(.staff-nav, .staff-actions) {
   display: block;
   margin: 0;
@@ -189,8 +205,4 @@
   font-weight: bold;
   text-decoration: underline;
   text-underline-offset: 0.25em;
-}
-
-.staff-panel .staff-results {
-  padding: 0.75rem;
 }
