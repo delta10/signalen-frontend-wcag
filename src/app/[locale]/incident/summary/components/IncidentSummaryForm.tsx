@@ -6,11 +6,18 @@ import { Divider } from '@/components/ui/Divider'
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { useStaff } from '@/app/[locale]/incident/components/StaffContext'
 import { stepToPath, usePathname, useRouter } from '@/routing/navigation'
-import { getSubmissionErrors, submitSignal } from '@/services/signals/submit'
+import { createSignalsClient } from '@/services/client/api-client'
+import { postAttachments } from '@/services/attachment/attachments'
+import {
+  _NestedLocationModel,
+  PrivateSignalAttachment,
+  PrivateSignalSerializerList,
+  PublicSignalCreate,
+} from '@/services/client'
 import { useFormStore } from '@/store/form_store'
 import { Paragraph, Heading } from '@/components/index'
 import PreviewFile from '@/components/ui/upload/PreviewFile'
-import { SubmitAlert } from '@/app/[locale]/incident/summary/components/SubmitAlert'
+import { SubmitAlert, getSubmissionErrors } from './SubmitAlert'
 import { NextLinkWrapper } from '@/components/ui/NextLinkWrapper'
 import { FormStep } from '@/types/form'
 import { LocationMap } from '@/components/ui/LocationMap'
@@ -59,18 +66,77 @@ const IncidentSummaryForm = () => {
   const handleSignalSubmit = async () => {
     setErrors(null)
     setLoading(true)
+    const api = session?.api ?? createSignalsClient(config.baseUrlApi).v1
+
+    const getSubCategoryUrl = (mainCategory: string, subCategory: string) =>
+      new URL(
+        `signals/v1/public/terms/categories/${mainCategory}/sub_categories/${subCategory}`,
+        config.baseUrlApi
+      ).toString()
+
     try {
-      const number = await submitSignal(
-        config.baseUrlApi,
-        formState,
-        session,
-        files
-      )
+      if (staff?.userId !== session?.userId) throw new Error('Session changed')
+      // The generated create types also require read-only response fields.
+      const body = {
+        text: formState.description,
+        location: {
+          geometrie: {
+            type: _NestedLocationModel.type.POINT,
+            coordinates: [formState.coordinates[1], formState.coordinates[0]],
+          },
+          address: formState.address,
+        },
+        category: {
+          sub_category: getSubCategoryUrl(
+            formState.main_category,
+            formState.sub_category
+          ),
+        },
+        reporter: {
+          email: formState.email,
+          phone: formState.phone,
+          sharing_allowed: formState.sharing_allowed,
+          allows_contact: false,
+        },
+        incident_date_start: new Date().toISOString(),
+        extra_properties: formState.extra_properties,
+      } as unknown as PublicSignalCreate
+      const res =
+        staff && session
+          ? await api.v1PrivateSignalsCreate({
+              ...body,
+              source: staff.source,
+              priority: { priority: staff.priority },
+              type: { code: staff.type },
+            } as PrivateSignalSerializerList)
+          : await api.v1PublicSignalsCreate(body)
+
+      // Set SIG number
       updateForm({
         ...formState,
-        sig_number: number,
+        sig_number: res.id_display,
         last_completed_step: Math.max(formState.last_completed_step, step),
       })
+
+      try {
+        await Promise.all(
+          files.map((file) => {
+            if (session) {
+              return api.v1PrivateSignalsAttachmentsCreate(String(res.id), {
+                file,
+              } as unknown as PrivateSignalAttachment)
+            }
+            if (!res.signal_id) throw new Error('Missing public signal ID')
+            const formData = new FormData()
+            formData.append('signal_id', res.signal_id)
+            formData.append('file', file)
+            return postAttachments(config.baseUrlApi, res.signal_id, formData)
+          })
+        )
+      } catch {
+        // The report was created. Retrying it would create a duplicate.
+        console.error('One of the attachments failed while uploading')
+      }
       router.push(stepToPath[FormStep.STEP_5_THANK_YOU])
     } catch (error) {
       setErrors(getSubmissionErrors(error))

@@ -27,32 +27,39 @@ import {
   reportTypes,
   StaffOptions,
 } from '@/services/backoffice/options'
-import { useStaff } from './StaffContext'
+import { useFormStore } from '@/store/form_store'
 
-export function StaffSource({ sources }: Pick<StaffOptions, 'sources'>) {
+export function StaffSource({ options }: { options: StaffOptions }) {
+  const { sources, sourceKey } = options
   const t = useTranslations('backoffice')
   const id = useId()
-  const session = useStaff()
+  const [saved] = useState(
+    () =>
+      useFormStore.getState().formState.staff?.source ??
+      localStorage.getItem(sourceKey)
+  )
   const {
-    field: { onChange, ...source },
+    field,
     fieldState: { invalid },
-  } = useController({ name: 'staff.source' })
+  } = useController({
+    name: 'staff.source',
+    defaultValue: saved && sources.includes(saved) ? saved : '',
+  })
+
   return (
     <FormField className="w-full" invalid={invalid}>
       <FormLabel htmlFor={id}>{t('source_question')}</FormLabel>
       <Select
+        {...field}
         id={id}
         required
         className="block w-full !max-w-full !appearance-auto mt-3"
-        {...source}
         invalid={invalid}
         aria-describedby={invalid ? `${id}-error` : undefined}
         onChange={(event) => {
-          onChange(event)
-          const value = event.target.value
-          if (session && sources.includes(value)) {
-            localStorage.setItem(sourceKey(session.userId), value)
-          }
+          field.onChange(event)
+          const source = event.target.value
+          if (sources.includes(source)) localStorage.setItem(sourceKey, source)
         }}
       >
         <option value="">{t('choose_source')}</option>
@@ -69,18 +76,16 @@ export function StaffSource({ sources }: Pick<StaffOptions, 'sources'>) {
   )
 }
 
-export const sourceKey = (userId: number) => `signalen.staff.${userId}.source`
-
 export function StaffFields({ categories }: Pick<StaffOptions, 'categories'>) {
   const t = useTranslations('backoffice')
   const { register } = useFormContext()
   const {
     field: { value: category, onChange, onBlur, ref: categoryRef },
-    fieldState,
+    fieldState: { invalid },
   } = useController({ name: 'staff.category' })
   const [query, setQuery] = useState('')
   const id = useId()
-  const filtered = categories.filter(({ label }) =>
+  const filtered = [...categories.values()].filter(({ label }) =>
     label.toLowerCase().includes(query.trim().toLowerCase())
   )
 
@@ -103,7 +108,7 @@ export function StaffFields({ categories }: Pick<StaffOptions, 'categories'>) {
 
   return (
     <>
-      <Field as={FormField} className="w-full" invalid={fieldState.invalid}>
+      <Field as={FormField} className="w-full" invalid={invalid}>
         <FormLabel htmlFor={id}>{t('category')}</FormLabel>
         <Combobox
           immediate
@@ -120,10 +125,10 @@ export function StaffFields({ categories }: Pick<StaffOptions, 'categories'>) {
               onBlur={onBlur}
               autoComplete="off"
               required
-              invalid={fieldState.invalid}
+              invalid={invalid}
               placeholder={t('choose_category')}
               displayValue={(value: string) =>
-                categories.find((c) => c.value === value)?.label ?? ''
+                categories.get(value)?.label ?? ''
               }
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -153,7 +158,7 @@ export function StaffFields({ categories }: Pick<StaffOptions, 'categories'>) {
             )}
           </ComboboxOptions>
         </Combobox>
-        {fieldState.invalid && (
+        {invalid && (
           <Description as={FormFieldErrorMessage}>
             {t('category_required')}
           </Description>

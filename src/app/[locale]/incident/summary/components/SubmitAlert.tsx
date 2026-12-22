@@ -6,6 +6,26 @@ import {
 } from '@utrecht/component-library-react/dist/css-module'
 import { Heading, MultilineData } from '@utrecht/component-library-react'
 import { ParagraphOrList } from '@/components/ui/ParagraphOrList'
+import { ApiError } from '@/services/client'
+
+function validationMessages(value: unknown): string[] {
+  if (typeof value === 'string' && value.trim()) return [value.trim()]
+  if (value && typeof value === 'object') {
+    return Object.values(value).flatMap(validationMessages)
+  }
+  return []
+}
+
+export function getSubmissionErrors(error: unknown): string[] {
+  if (
+    error instanceof ApiError &&
+    [400, 422].includes(error.status) &&
+    typeof error.body === 'object'
+  ) {
+    return [...new Set(validationMessages(error.body))]
+  }
+  return []
+}
 
 export const SubmitAlert = ({
   errors,

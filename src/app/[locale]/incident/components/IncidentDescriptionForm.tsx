@@ -42,7 +42,7 @@ import {
   StaffOptions,
 } from '@/services/backoffice/options'
 import { PriorityEnum } from '@/services/client'
-import { StaffFields, StaffSource, sourceKey } from './StaffFields'
+import { StaffFields, StaffSource } from './StaffFields'
 
 const MAX_DESCRIPTION_LENGTH = 1000
 
@@ -51,10 +51,10 @@ export const IncidentDescriptionForm = () => {
   const tStaff = useTranslations('backoffice')
   const session = useStaff()
   const [options, setOptions] = useState<StaffOptions | null | undefined>()
-  const [attempt, setAttempt] = useState(0)
   const tReport = useTranslations('describe_report')
   const tGeneral = useTranslations('general')
   const { updateForm, formState } = useFormStore()
+  const currentCategory = `${formState.main_category}/${formState.sub_category}`
   const router = useRouter()
   const pathname = usePathname()
   const step = getCurrentStep(pathname)
@@ -70,12 +70,8 @@ export const IncidentDescriptionForm = () => {
   const incidentDescriptionFormSchema = z.object({
     staff: z
       .object({
-        category: z
-          .string()
-          .refine((value) =>
-            options?.categories.some((option) => option.value === value)
-          ),
-        source: z.string().min(1),
+        category: z.string().refine((value) => options?.categories.has(value)),
+        source: z.string().refine((value) => options?.sources.includes(value)),
         priority: z.enum(priorities),
         type: z.enum(reportTypes),
       })
@@ -103,10 +99,7 @@ export const IncidentDescriptionForm = () => {
     defaultValues: {
       staff: session
         ? {
-            category: formState.staff
-              ? `${formState.main_category}/${formState.sub_category}`
-              : '',
-            source: formState.staff?.source ?? '',
+            category: formState.staff ? currentCategory : '',
             priority: formState.staff?.priority ?? PriorityEnum.NORMAL,
             type: formState.staff?.type ?? 'SIG',
           }
@@ -115,45 +108,30 @@ export const IncidentDescriptionForm = () => {
       files: getAttachments(formState.attachments),
     },
   })
-  const { register, getFieldState, getValues, setValue } = form
+  const { register, getFieldState, setValue } = form
 
   useEffect(() => {
-    if (!session) return
+    if (!session || options !== undefined) return
     let cancelled = false
-    getStaffOptions(config.baseUrlApi, session).then(
-      (result) => {
-        if (cancelled) return
-        const saved =
-          getValues('staff.source') ||
-          localStorage.getItem(sourceKey(session.userId))
-        setValue(
-          'staff.source',
-          saved && result.sources.includes(saved) ? saved : ''
-        )
-        setOptions(result)
-      },
-      () => {
-        if (!cancelled) setOptions(null)
-      }
-    )
+    getStaffOptions(config.baseUrlApi, session)
+      .catch(() => null)
+      .then((result) => {
+        if (!cancelled) setOptions(result)
+      })
     return () => {
       cancelled = true
     }
-  }, [session, config.baseUrlApi, attempt, getValues, setValue])
+  }, [session, config.baseUrlApi, options])
 
   const description = useWatch({ control: form.control, name: 'description' })
   const debouncedDescription = useDebounce(description, 100)
 
   useEffect(() => {
-    if (
-      !debouncedDescription ||
-      (session &&
-        (!options ||
-          formState.staff ||
-          getFieldState('staff.category').isDirty))
-    ) {
+    if (!debouncedDescription) {
       return
     }
+    const manualCategory = () => getFieldState('staff.category').isDirty
+    if (session && (!options || formState.staff || manualCategory())) return
 
     let cancelled = false
 
@@ -167,10 +145,7 @@ export const IncidentDescriptionForm = () => {
 
       if (session) {
         const prediction = `${main}/${sub}`
-        if (
-          !getFieldState('staff.category').isDirty &&
-          options?.categories.some((option) => option.value === prediction)
-        ) {
+        if (!manualCategory() && options?.categories.has(prediction)) {
           setValue('staff.category', prediction, { shouldValidate: true })
         }
         return
@@ -199,40 +174,32 @@ export const IncidentDescriptionForm = () => {
   ])
 
   const onSubmit = (values: z.infer<typeof incidentDescriptionFormSchema>) => {
-    const category = options?.categories.find(
-      (option) => option.value === values.staff?.category
-    )
-    if (session && (!values.staff || !category)) return
-    const categoryChanged =
-      category &&
-      (formState.main_category !== category.main ||
-        formState.sub_category !== category.sub)
-    updateForm({
+    const next = {
       ...formState,
-      ...(category &&
-        session &&
-        values.staff && {
-          main_category: category.main,
-          sub_category: category.sub,
-          staff: {
-            userId: session.userId,
-            categoryLabel: category.label,
-            source: values.staff.source,
-            priority: values.staff.priority,
-            type: values.staff.type,
-          },
-        }),
-      extra_properties: categoryChanged ? [] : formState.extra_properties,
       description: values.description,
       attachments: values.files,
-      selectedFeatures:
-        categoryChanged || values.description !== formState.description
-          ? []
-          : formState.selectedFeatures,
-      last_completed_step: categoryChanged
-        ? step
-        : Math.max(formState.last_completed_step, step),
-    })
+      last_completed_step: Math.max(formState.last_completed_step, step),
+    }
+    if (values.description !== formState.description) next.selectedFeatures = []
+    if (session) {
+      if (!values.staff) return
+      const { category, ...staff } = values.staff
+      const choice = options?.categories.get(category)
+      if (!choice) return
+      next.staff = {
+        ...staff,
+        userId: session.userId,
+        categoryLabel: choice.label,
+      }
+      next.main_category = choice.main
+      next.sub_category = choice.sub
+      if (category !== currentCategory) {
+        next.extra_properties = []
+        next.selectedFeatures = []
+        next.last_completed_step = step
+      }
+    }
+    updateForm(next)
 
     const nextStep = getNextStepPath(step)
     if (nextStep != null) {
@@ -248,26 +215,22 @@ export const IncidentDescriptionForm = () => {
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-8 items-start"
       >
-        {session &&
-          (options ? (
-            <StaffSource sources={options.sources} />
-          ) : options === null ? (
-            <Alert type="error" role="alert">
-              <Paragraph>{tStaff('options_error')}</Paragraph>
-              <Button
-                type="button"
-                purpose="secondary"
-                onClick={() => {
-                  setOptions(undefined)
-                  setAttempt(attempt + 1)
-                }}
-              >
-                {tStaff('retry')}
-              </Button>
-            </Alert>
-          ) : (
-            <Paragraph role="status">{tStaff('loading')}</Paragraph>
-          ))}
+        {session && options === undefined && (
+          <Paragraph role="status">{tStaff('loading')}</Paragraph>
+        )}
+        {options === null && (
+          <Alert type="error" role="alert">
+            <Paragraph>{tStaff('options_error')}</Paragraph>
+            <Button
+              type="button"
+              purpose="secondary"
+              onClick={() => setOptions(undefined)}
+            >
+              {tStaff('retry')}
+            </Button>
+          </Alert>
+        )}
+        {options && <StaffSource options={options} />}
         <div>
           <FormFieldTextarea
             rows={5}
@@ -286,7 +249,7 @@ export const IncidentDescriptionForm = () => {
             })}
           </Paragraph>
         </div>
-        {session && options && <StaffFields categories={options.categories} />}
+        {options && <StaffFields categories={options.categories} />}
         <Fieldset
           invalid={invalidFiles}
           aria-describedby={clsx(descriptionId, {

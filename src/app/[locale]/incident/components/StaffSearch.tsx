@@ -17,31 +17,23 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
   const { query, page } = search
 
   function dismissOutside(event: Event) {
-    if (
-      query &&
-      event.target instanceof Node &&
-      !input.current?.form?.contains(event.target)
-    ) {
+    const form = input.current?.form
+    if (query && form && !event.composedPath().includes(form))
       setDismissed(true)
-    }
   }
   useEventListener('pointerdown', dismissOutside)
   useEventListener('focusin', dismissOutside)
 
   useEffect(() => {
-    if (!search.query) return
+    const { query, page, delay } = search
+    if (!query) return
     let request: ReturnType<typeof api.v1PrivateSearchList> | undefined
     const timer = setTimeout(() => {
-      request = api.v1PrivateSearchList(
-        '-created_at',
-        search.page,
-        10,
-        search.query
-      )
+      request = api.v1PrivateSearchList('-created_at', page, 10, query)
       request.then(setResults, () => {
         if (!request?.isCancelled) setResults('error')
       })
-    }, search.delay)
+    }, delay)
     return () => {
       clearTimeout(timer)
       request?.cancel()
@@ -54,25 +46,36 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
     setSearch({ query: text.trim(), page, delay })
   }
 
-  function showPage(page: number) {
-    runSearch(query, page)
-    summary.current?.focus()
-  }
-
   function close() {
     runSearch('')
-    if (input.current) {
-      input.current.value = ''
-      input.current.focus()
-    }
+    input.current?.form?.reset()
+    input.current?.focus()
   }
 
   const response = results === 'error' ? undefined : results
   const reports = response?.results ?? []
+  const count = response?.count ?? reports.length
+
+  function pageButton(direction: 'previous' | 'next', target: number) {
+    if (!response?._links?.[direction]?.href) return null
+    return (
+      <LinkButton
+        type="button"
+        className={direction === 'next' ? 'ms-auto' : undefined}
+        onClick={() => {
+          runSearch(query, target)
+          summary.current?.focus()
+        }}
+      >
+        {t(`${direction}_results`)}
+      </LinkButton>
+    )
+  }
+
   return (
     <form
       role="search"
-      className="staff-search"
+      className="staff-search relative flex min-w-0 flex-[1_1_12rem]"
       onSubmit={(event) => {
         event.preventDefault()
         if (!query) return
@@ -112,14 +115,11 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
             role="status"
             className="text-sm font-bold"
           >
-            {query && !results && t('search_loading')}
+            {!results && t('search_loading')}
             {results === 'error' && t('search_error')}
             {response &&
               (reports.length
-                ? t('search_results', {
-                    page,
-                    count: response.count ?? reports.length,
-                  })
+                ? t('search_results', { page, count })
                 : t('no_results'))}
           </div>
           <LinkButton
@@ -132,35 +132,21 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
             <IconX size={18} aria-hidden />
           </LinkButton>
         </div>
-        {reports.length > 0 && (
-          <ul>
-            {reports.map(({ id, id_display, text }) => (
-              <li key={id}>
-                <Link href={`/manage/incident/${id}`}>
-                  <span className="line-clamp-2">
-                    <strong>{id_display}</strong> – {text}
-                  </span>
-                  <IconChevronRight size={20} aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap justify-between gap-2">
-          {response?._links?.previous?.href && (
-            <LinkButton type="button" onClick={() => showPage(page - 1)}>
-              {t('previous_results')}
-            </LinkButton>
-          )}
-          {response?._links?.next?.href && (
-            <LinkButton
-              type="button"
-              className="ms-auto"
-              onClick={() => showPage(page + 1)}
-            >
-              {t('next_results')}
-            </LinkButton>
-          )}
+        <ul hidden={!reports.length}>
+          {reports.map(({ id, id_display, text }) => (
+            <li key={id}>
+              <Link href={`/manage/incident/${id}`}>
+                <span className="line-clamp-2">
+                  <strong>{id_display}</strong> – {text}
+                </span>
+                <IconChevronRight size={20} aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-2">
+          {pageButton('previous', page - 1)}
+          {pageButton('next', page + 1)}
         </div>
       </section>
     </form>

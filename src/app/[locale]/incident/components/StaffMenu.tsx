@@ -18,45 +18,14 @@ export function StaffMenu() {
   const path = usePathname()
   const t = useTranslations('backoffice')
   const mobile = useMediaQuery('(max-width: 69rem)')
-  if (!session) return null
-
-  if (mobile) {
-    return (
-      <Popover key={path} className="staff-mobile">
-        {({ open, close }) => (
-          <>
-            <strong>{t('title')}</strong>
-            <PopoverButton aria-label={t('menu')}>
-              {open ? <IconX aria-hidden /> : <IconMenu2 aria-hidden />}
-            </PopoverButton>
-            <PopoverPanel className="staff-panel">
-              <StaffSearch api={session.api} />
-              <StaffLinks onNavigate={close} />
-            </PopoverPanel>
-          </>
-        )}
-      </Popover>
-    )
-  }
-
-  return (
-    <>
-      <StaffSearch key={path} api={session.api} />
-      <StaffLinks />
-    </>
-  )
-}
-
-function StaffLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const session = useStaff()
-  const t = useTranslations('backoffice')
   const { featureFlags } = useConfig()
   const showV1 = featureFlags?.showStandardTextAdminV1 ?? true
   const showV2 = featureFlags?.showStandardTextAdminV2
   if (!session) return null
 
-  return (
+  const menu = (onNavigate?: () => void) => (
     <>
+      <StaffSearch key={path} api={session.api} />
       <nav aria-label={t('navigation')} className="staff-nav">
         <Link href="/manage/incidents">{t('overview')}</Link>
         <NextLinkWrapper
@@ -82,8 +51,7 @@ function StaffLinks({ onNavigate }: { onNavigate?: () => void }) {
         {session.canAccessSettings && (
           <Link href="/instellingen/">{t('settings')}</Link>
         )}
-      </nav>
-      <div className="staff-actions">
+
         <LinkButton
           inline
           onClick={() => {
@@ -93,7 +61,28 @@ function StaffLinks({ onNavigate }: { onNavigate?: () => void }) {
         >
           <IconLogout size={20} aria-hidden /> {t('logout')}
         </LinkButton>
-      </div>
+      </nav>
     </>
+  )
+
+  if (!mobile) return menu()
+  return (
+    <Popover
+      key={path}
+      className="staff-mobile flex flex-1 items-center justify-between text-lg"
+    >
+      {({ open, close }) => (
+        <>
+          <strong>{t('title')}</strong>
+          <PopoverButton
+            aria-label={t('menu')}
+            className="grid size-14 place-items-center text-inherit"
+          >
+            {open ? <IconX aria-hidden /> : <IconMenu2 aria-hidden />}
+          </PopoverButton>
+          <PopoverPanel className="staff-panel">{menu(close)}</PopoverPanel>
+        </>
+      )}
+    </Popover>
   )
 }

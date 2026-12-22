@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useEventListener } from 'usehooks-ts'
 import { Alert, Button, Link, LinkButton, Paragraph } from '@/components'
 import { useConfig } from '@/contexts/ConfigContext'
 import { getStaffSession, StaffSession } from '@/services/backoffice/session'
@@ -30,24 +31,20 @@ export function StaffProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     let cancelled = false
-    getStaffSession(config).then(
-      (result) => {
+    getStaffSession(config)
+      .catch(() => 'error' as const)
+      .then((result) => {
         if (!cancelled) setSession(result)
-      },
-      () => {
-        if (!cancelled) setSession('error')
-      }
-    )
-    const onStorage = ({ key }: StorageEvent) => {
-      if (!key || key === 'accessToken' || key === 'oauthDomain')
-        window.location.reload()
-    }
-    window.addEventListener('storage', onStorage)
+      })
     return () => {
       cancelled = true
-      window.removeEventListener('storage', onStorage)
     }
   }, [config])
+
+  useEventListener('storage', ({ key }) => {
+    if (!key || key === 'accessToken' || key === 'oauthDomain')
+      window.location.reload()
+  })
 
   if (session === undefined)
     return <Paragraph role="status">{t('loading')}</Paragraph>

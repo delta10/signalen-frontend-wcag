@@ -47,7 +47,11 @@ export async function getStaffOptions(baseUrl: string, session: StaffSession) {
   if (!choices.length || !sourceNames.length)
     throw new Error('Missing staff options')
 
-  return { categories: choices, sources: sourceNames }
+  return {
+    categories: new Map(choices.map((choice) => [choice.value, choice])),
+    sources: sourceNames,
+    sourceKey: `signalen.staff.${session.userId}.source`,
+  }
 }
 
 export type StaffOptions = Awaited<ReturnType<typeof getStaffOptions>>
