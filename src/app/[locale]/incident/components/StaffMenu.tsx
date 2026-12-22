@@ -3,12 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
 import { useMediaQuery } from 'usehooks-ts'
-import {
-  IconHelpCircle,
-  IconLogout,
-  IconMenu2,
-  IconX,
-} from '@tabler/icons-react'
+import { IconLogout, IconMenu2, IconX } from '@tabler/icons-react'
 import { Link, LinkButton } from '@/components'
 import { NextLinkWrapper } from '@/components/ui/NextLinkWrapper'
 import { useConfig } from '@/contexts/ConfigContext'
@@ -55,7 +50,7 @@ export function StaffMenu() {
 function StaffLinks({ onNavigate }: { onNavigate?: () => void }) {
   const session = useStaff()
   const t = useTranslations('backoffice')
-  const { base, featureFlags } = useConfig()
+  const { featureFlags } = useConfig()
   const showV1 = featureFlags?.showStandardTextAdminV1 ?? true
   const showV2 = featureFlags?.showStandardTextAdminV2
   if (!session) return null
@@ -89,11 +84,6 @@ function StaffLinks({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </nav>
       <div className="staff-actions">
-        {base.links.help && (
-          <Link href={base.links.help}>
-            <IconHelpCircle size={20} aria-hidden /> {t('help')}
-          </Link>
-        )}
         <LinkButton
           inline
           onClick={() => {
