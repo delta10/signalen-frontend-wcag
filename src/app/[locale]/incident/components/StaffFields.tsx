@@ -43,7 +43,7 @@ export function StaffSource({ sources }: Pick<StaffOptions, 'sources'>) {
       <Select
         id={id}
         required
-        className="w-full !appearance-auto mt-3"
+        className="block w-full !max-w-full !appearance-auto mt-3"
         {...source}
         invalid={invalid}
         aria-describedby={invalid ? `${id}-error` : undefined}
@@ -88,6 +88,7 @@ export function StaffFields({ categories }: Pick<StaffOptions, 'categories'>) {
     const { ref, ...input } = register(`staff.${name}`)
     return (
       <RadioGroupNLDS
+        aria-describedby={undefined}
         required
         label={name === 'priority' ? t('urgency_question') : t('type')}
         options={values.map((value) => ({
@@ -112,7 +113,7 @@ export function StaffFields({ categories }: Pick<StaffOptions, 'categories'>) {
           <div className="relative mt-3">
             <ComboboxInput
               as={Textbox}
-              className="w-full !pr-12"
+              className="w-full !max-w-full !pr-12"
               id={id}
               ref={categoryRef}
               onBlur={onBlur}

@@ -43,7 +43,7 @@ const IncidentFormFooter = ({
 
   return (
     <>
-      <ButtonGroup className="incident-actions !flex !flex-row !items-end">
+      <ButtonGroup className="!flex !flex-row !items-end">
         {step > FormStep.STEP_1_DESCRIPTION && (
           <LinkButton className="!pl-0 !mt-0 !pr-3" onClick={() => goBack()}>
             <Icon className="!static">

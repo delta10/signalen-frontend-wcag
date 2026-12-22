@@ -23,18 +23,6 @@ async function setupStaff(page: Page, draft: Partial<FormStoreState>) {
     }
     const responses: Record<string, unknown> = {
       '/signals/v1/private/me/': { id: 42, is_superuser: true },
-      '/signals/v1/private/search/':
-        searchParams.get('page') === '1'
-          ? {
-              count: 2,
-              results: [{ id: 14, id_display: 'SIG-14', text: 'Fiets' }],
-              _links: { next: { href: '?page=2' } },
-            }
-          : {
-              count: 2,
-              results: [{ id: 15, id_display: 'SIG-15', text: 'Bakfiets' }],
-              _links: { previous: { href: '?page=1' } },
-            },
       '/signals/v1/private/sources/':
         searchParams.get('page') === '1'
           ? {
@@ -69,6 +57,10 @@ test('staff can override classification and submit a private report', async ({
 }) => {
   await setupStaff(page, {})
   await page.goto('/nl/incident')
+  await expect(page.locator('.signalen-progress-bar')).toHaveAttribute(
+    'value',
+    '0.25'
+  )
   const menu = page.getByRole('navigation', { name: 'Medewerkers' })
   await expect(menu.getByRole('link', { name: 'Overzicht' })).toHaveAttribute(
     'href',
@@ -111,6 +103,10 @@ test('staff can override classification and submit a private report', async ({
   const submission = page.waitForRequest('**/signals/v1/private/signals/')
   await page.getByRole('button', { name: 'Verstuur' }).click()
   expect((await submission).postDataJSON()).toMatchObject({
+    location: {
+      geometrie: { type: 'Point', coordinates: [5.12, 52.09] },
+      address: null,
+    },
     source: 'Telefoon',
     priority: { priority: 'high' },
     type: { code: 'REQ' },
@@ -188,26 +184,6 @@ test('remembers only an available source for the current staff member', async ({
   })
   await page.reload()
   await expect(source).toHaveValue('')
-})
-
-test('staff search links to the matching backoffice report', async ({
-  page,
-}) => {
-  await setupStaff(page, {})
-  await page.goto('/nl/incident')
-  const search = page.getByRole('searchbox')
-  await search.fill('Fiets')
-  await search.press('Enter')
-  const result = page.getByRole('link', { name: 'SIG-14 – Fiets' })
-  await expect(result).toHaveAttribute('href', '/manage/incident/14')
-  await page.getByRole('button', { name: 'Volgende resultaten' }).click()
-  await expect(
-    page.getByRole('link', { name: 'SIG-15 – Bakfiets' })
-  ).toHaveAttribute('href', '/manage/incident/15')
-  await page.getByRole('button', { name: 'Vorige resultaten' }).click()
-  await expect(result).toBeVisible()
-  await search.press('Escape')
-  await expect(result).toHaveCount(0)
 })
 
 test('staff fields identify missing source and subcategory', async ({

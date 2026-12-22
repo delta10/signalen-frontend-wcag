@@ -36,19 +36,9 @@
     "source_required": "Kies een bron uit de lijst.",
     "category_required": "Kies een subcategorie uit de lijst.",
     "no_categories": "Geen subcategorieën gevonden.",
-    "description_hint": "Typ geen persoonsgegevens in deze omschrijving. We vragen dit later in dit formulier aan u.",
-    "title": "Meldingen",
-    "search": "Zoek op meldingsinformatie",
-    "submit_search": "Zoeken",
-    "no_results": "Geen meldingen gevonden.",
-    "search_results": "Pagina {page} van de zoekresultaten, {count, plural, one {# melding} other {# meldingen}} gevonden.",
-    "previous_results": "Vorige resultaten",
-    "next_results": "Volgende resultaten",
-    "search_error": "Zoeken is niet gelukt. Probeer het opnieuw.",
     "standard_texts": "Standaard teksten",
     "settings": "Instellingen",
-    "help": "Help",
-    "steps": "Stappen van de melding"
+    "help": "Help"
   },
   "describe_report": {
     "heading": "Beschrijf uw melding",

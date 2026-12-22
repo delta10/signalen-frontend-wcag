@@ -1,4 +1,5 @@
-import { CategoryHAL, ParentCategoryHAL, PriorityEnum } from '@/services/client'
+import { PriorityEnum } from '@/services/client'
+import type { ParentCategory } from '@/types/category'
 import { createSignalsClient } from '@/services/client/api-client'
 import type { StaffSession } from './session'
 
@@ -31,12 +32,9 @@ export async function getStaffOptions(baseUrl: string, session: StaffSession) {
   ])
 
   // The generated schema incorrectly describes sub_categories as a string.
-  type CategoryGroup = Pick<ParentCategoryHAL, 'name' | 'slug'> & {
-    sub_categories: CategoryHAL[]
-  }
-  const groups = categories as unknown as CategoryGroup[]
+  const groups = categories as unknown as ParentCategory[]
   const choices = groups.flatMap((main) =>
-    main.sub_categories
+    (main.sub_categories ?? [])
       .filter((sub) => sub.is_active !== false)
       .map((sub) => ({
         main: main.slug,

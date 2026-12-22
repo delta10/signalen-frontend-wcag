@@ -115,7 +115,7 @@ export const IncidentDescriptionForm = () => {
       files: getAttachments(formState.attachments),
     },
   })
-  const { register, getFieldState, setValue } = form
+  const { register, getFieldState, getValues, setValue } = form
 
   useEffect(() => {
     if (!session) return
@@ -124,7 +124,7 @@ export const IncidentDescriptionForm = () => {
       (result) => {
         if (cancelled) return
         const saved =
-          formState.staff?.source ??
+          getValues('staff.source') ||
           localStorage.getItem(sourceKey(session.userId))
         setValue(
           'staff.source',
@@ -139,7 +139,7 @@ export const IncidentDescriptionForm = () => {
     return () => {
       cancelled = true
     }
-  }, [session, config.baseUrlApi, attempt, formState.staff?.source, setValue])
+  }, [session, config.baseUrlApi, attempt, getValues, setValue])
 
   const description = useWatch({ control: form.control, name: 'description' })
   const debouncedDescription = useDebounce(description, 100)
@@ -223,7 +223,6 @@ export const IncidentDescriptionForm = () => {
           },
         }),
       extra_properties: categoryChanged ? [] : formState.extra_properties,
-      sig_number: '',
       description: values.description,
       attachments: values.files,
       selectedFeatures:
@@ -269,19 +268,11 @@ export const IncidentDescriptionForm = () => {
           ) : (
             <Paragraph role="status">{tStaff('loading')}</Paragraph>
           ))}
-        <div className="w-full">
+        <div>
           <FormFieldTextarea
-            rows={session ? 7 : 5}
-            description={
-              session
-                ? tStaff('description_hint')
-                : t('describe_textarea_description')
-            }
-            label={
-              session
-                ? t('describe_textarea_heading')
-                : `${t('describe_textarea_heading')} (${tGeneral('form.required_short')})`
-            }
+            rows={5}
+            description={t('describe_textarea_description')}
+            label={`${t('describe_textarea_heading')} (${tGeneral('form.required_short')})`}
             errorMessage={form.formState.errors.description?.message}
             invalid={Boolean(form.formState.errors.description?.message)}
             required={true}
@@ -303,7 +294,7 @@ export const IncidentDescriptionForm = () => {
           })}
         >
           <FieldsetLegend>
-            {`${t('describe_upload_heading')} (${tGeneral('form.not_required_short')})`}
+            {`${t(session ? 'describe_upload_heading' : 'describe_textarea_heading')} (${tGeneral('form.not_required_short')})`}
           </FieldsetLegend>
           <FormFieldDescription id={descriptionId}>
             {t('describe_upload_description')}

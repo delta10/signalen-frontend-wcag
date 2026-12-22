@@ -36,19 +36,9 @@
     "source_required": "Choose a source from the list.",
     "category_required": "Choose a subcategory from the list.",
     "no_categories": "No subcategories found.",
-    "description_hint": "Do not include personal details in the description. We will ask for them later in this form.",
-    "title": "Reports",
-    "search": "Search report information",
-    "submit_search": "Search",
-    "no_results": "No reports found.",
-    "search_results": "Results page {page}, {count, plural, one {# report} other {# reports}} found.",
-    "previous_results": "Previous results",
-    "next_results": "Next results",
-    "search_error": "Search failed. Please try again.",
     "standard_texts": "Standard texts",
     "settings": "Settings",
-    "help": "Help",
-    "steps": "Reporting steps"
+    "help": "Help"
   },
   "describe_report": {
     "heading": "Describe your report",

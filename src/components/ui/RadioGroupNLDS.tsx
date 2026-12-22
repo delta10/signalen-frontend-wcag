@@ -74,11 +74,7 @@ export const RadioGroupNLDS = forwardRef(
         invalid={invalid}
         required={required}
         aria-describedby={
-          clsx(
-            description && descriptionId,
-            invalid && errorMessage && errorMessageId,
-            status && statusId
-          ) || undefined
+          clsx(descriptionId, errorMessageId, statusId) || undefined
         }
         ref={ref}
         {...props}
