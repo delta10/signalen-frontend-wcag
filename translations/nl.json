@@ -3,6 +3,8 @@
     "welcome": "1. Beschrijf uw melding"
   },
   "backoffice": {
+    "title": "Meldingen",
+    "menu": "Menu",
     "navigation": "Medewerkers",
     "overview": "Overzicht",
     "report": "Melden",
@@ -36,10 +38,10 @@
     "source_required": "Kies een bron uit de lijst.",
     "category_required": "Kies een subcategorie uit de lijst.",
     "no_categories": "Geen subcategorieën gevonden.",
-    "search": "Zoek op meldingsinformatie",
+    "search": "Zoek meldingen",
     "submit_search": "Zoeken",
     "no_results": "Geen meldingen gevonden.",
-    "search_results": "Pagina {page} van de zoekresultaten, {count, plural, one {# melding} other {# meldingen}} gevonden.",
+    "search_results": "{count, plural, one {# melding gevonden} other {# meldingen gevonden}} · Pagina {page}",
     "previous_results": "Vorige resultaten",
     "next_results": "Volgende resultaten",
     "search_error": "Zoeken is niet gelukt. Probeer het opnieuw.",

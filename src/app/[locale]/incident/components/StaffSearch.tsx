@@ -1,133 +1,146 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { IconSearch } from '@tabler/icons-react'
+import { IconChevronRight, IconSearch, IconX } from '@tabler/icons-react'
 import { Button, Link, LinkButton, Textbox } from '@/components'
 import type { StaffSession } from '@/services/backoffice/session'
 import type { PaginatedPrivateSignalSerializerListList as SearchPage } from '@/services/client'
 
 export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
   const t = useTranslations('backoffice')
-  const [results, setResults] = useState<
-    (SearchPage & { page: number }) | 'error' | 'loading'
-  >()
+  const tButton = useTranslations('general.button')
+  const [search, setSearch] = useState({ query: '', page: 1, delay: 0 })
+  const [results, setResults] = useState<SearchPage | 'error'>()
   const input = useRef<HTMLInputElement>(null)
-  const request = useRef(0)
+  const summary = useRef<HTMLDivElement>(null)
+  const { query, page } = search
 
-  function clearResults() {
-    request.current++
+  useEffect(() => {
+    if (!search.query) return
+    let request: ReturnType<typeof api.v1PrivateSearchList> | undefined
+    const timer = setTimeout(() => {
+      request = api.v1PrivateSearchList(
+        '-created_at',
+        search.page,
+        10,
+        search.query
+      )
+      request.then(setResults, () => {
+        if (!request?.isCancelled) setResults('error')
+      })
+    }, search.delay)
+    return () => {
+      clearTimeout(timer)
+      request?.cancel()
+    }
+  }, [api, search])
+
+  function runSearch(text: string, page = 1, delay = 0) {
     setResults(undefined)
+    setSearch({ query: text.trim(), page, delay })
   }
 
-  async function search(page = 1) {
-    const query = input.current?.value.trim()
-    if (!query) return
-    const id = ++request.current
-    input.current?.focus()
-    setResults('loading')
-    try {
-      const response = await api.v1PrivateSearchList(
-        '-created_at',
-        page,
-        10,
-        query
-      )
-      if (request.current === id) setResults({ ...response, page })
-    } catch {
-      if (request.current === id) setResults('error')
+  function showPage(page: number) {
+    runSearch(query, page)
+    summary.current?.focus()
+  }
+
+  function close() {
+    runSearch('')
+    if (input.current) {
+      input.current.value = ''
+      input.current.focus()
     }
   }
 
-  const response = typeof results === 'object' ? results : undefined
+  const response = results === 'error' ? undefined : results
   const reports = response?.results ?? []
-  const hasResults = reports.length > 0
   return (
-    <form
-      role="search"
-      className="relative flex min-w-0 flex-[1_1_18rem] gap-1"
-      onSubmit={(event) => {
-        event.preventDefault()
-        search()
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) clearResults()
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          clearResults()
-          input.current?.focus()
-        }
-      }}
-    >
-      <Textbox
-        type="search"
-        ref={input}
-        aria-label={t('search')}
-        placeholder={t('search')}
-        onChange={clearResults}
-        className="min-w-0 w-full !max-w-full"
-        required
-      />
-      <Button
-        type="submit"
-        purpose="primary"
-        aria-label={t('submit_search')}
-        className="!p-2"
-      >
-        <IconSearch aria-hidden />
-      </Button>
-      <div
-        className="absolute inset-x-0 top-full z-50 max-h-[50vh] overflow-auto border bg-[var(--basis-color-default-bg-document,Canvas)] p-2"
-        hidden={!results}
-        onMouseDown={(event) => {
-          // Safari blurs the search field before firing the button click.
-          if ((event.target as Element).closest('button, a'))
-            event.preventDefault()
+    <>
+      <form
+        role="search"
+        className="staff-search"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!query) return
+          if (!response) runSearch(query)
+          summary.current?.focus()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') close()
         }}
       >
-        <span role="status" className={hasResults ? 'sr-only' : undefined}>
-          {results === 'loading' && t('search_loading')}
-          {results === 'error' && t('search_error')}
-          {response &&
-            (hasResults
-              ? t('search_results', {
-                  page: response.page,
-                  count: response.count ?? reports.length,
-                })
-              : t('no_results'))}
-        </span>
-        {response && hasResults && (
-          <>
-            {response._links?.previous?.href && (
-              <LinkButton
-                type="button"
-                onClick={() => search(response.page - 1)}
-              >
-                {t('previous_results')}
-              </LinkButton>
-            )}
-            <ul>
-              {reports.map(({ id, id_display, text }) => (
-                <li key={id}>
-                  <Link
-                    href={`/manage/incident/${id}`}
-                    className="block p-2 break-words"
-                  >
-                    {id_display} – {text}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {response._links?.next?.href && (
-              <LinkButton
-                type="button"
-                onClick={() => search(response.page + 1)}
-              >
-                {t('next_results')}
-              </LinkButton>
-            )}
-          </>
+        <Textbox
+          type="search"
+          ref={input}
+          aria-label={t('search')}
+          placeholder={t('search')}
+          onChange={(event) => runSearch(event.target.value, 1, 350)}
+          className="min-w-0 w-full !max-w-full"
+          required
+        />
+        <Button type="submit" purpose="primary" aria-label={t('submit_search')}>
+          <IconSearch aria-hidden />
+        </Button>
+      </form>
+      <section
+        hidden={!query}
+        aria-label={t('search')}
+        className="staff-results"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') close()
+        }}
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div ref={summary} tabIndex={-1} role="status" className="font-bold">
+            {query && !results && t('search_loading')}
+            {results === 'error' && t('search_error')}
+            {response &&
+              (reports.length
+                ? t('search_results', {
+                    page,
+                    count: response.count ?? reports.length,
+                  })
+                : t('no_results'))}
+          </div>
+          <LinkButton
+            type="button"
+            className="inline-flex items-center gap-1"
+            onClick={close}
+          >
+            <IconX size={18} aria-hidden /> {tButton('close')}
+          </LinkButton>
+        </div>
+        {reports.length > 0 && (
+          <ul className="mt-2">
+            {reports.map(({ id, id_display, text }) => (
+              <li key={id}>
+                <Link href={`/manage/incident/${id}`}>
+                  <span>
+                    <strong>{id_display}</strong> – {text}
+                  </span>
+                  <IconChevronRight size={20} aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
-    </form>
+        <div className="flex flex-wrap justify-between gap-2">
+          {response?._links?.previous?.href && (
+            <LinkButton type="button" onClick={() => showPage(page - 1)}>
+              {t('previous_results')}
+            </LinkButton>
+          )}
+          {response?._links?.next?.href && (
+            <LinkButton
+              type="button"
+              className="ms-auto"
+              onClick={() => showPage(page + 1)}
+            >
+              {t('next_results')}
+            </LinkButton>
+          )}
+        </div>
+      </section>
+    </>
   )
 }
