@@ -106,6 +106,7 @@ export function StaffFields({ categories }: Pick<StaffOptions, 'categories'>) {
       <Field as={FormField} className="w-full" invalid={fieldState.invalid}>
         <FormLabel htmlFor={id}>{t('category')}</FormLabel>
         <Combobox
+          immediate
           value={category}
           onChange={(value) => onChange(value ?? '')}
           onClose={() => setQuery('')}

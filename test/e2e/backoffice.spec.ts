@@ -300,6 +300,11 @@ test('staff fields identify missing source and subcategory', async ({
   const source = page.getByLabel('Hoe komt de melding binnen?')
   const category = page.getByRole('combobox', { name: 'Subcategorie' })
   await expect(source).toBeVisible()
+  await category.click()
+  await expect(
+    page.getByRole('option', { name: 'Afval – Afvalbak' })
+  ).toBeVisible()
+  await category.press('Escape')
   await page.getByRole('button', { name: 'Volgende' }).click()
   await expect(source).toHaveAttribute('aria-invalid', 'true')
   await expect(source).toHaveAccessibleDescription(
