@@ -28,8 +28,11 @@ class AxiosHttpRequestWithRetry extends BaseHttpRequest {
   }
 }
 
-export const createSignalsClient = (baseUrl: string) =>
+export const createSignalsClient = (
+  baseUrl: string,
+  token?: OpenAPIConfig['TOKEN']
+) =>
   new SignalsClient(
-    { BASE: baseUrl.replace(/\/+$/, '') },
+    { TOKEN: token, BASE: baseUrl.replace(/\/+$/, '') },
     AxiosHttpRequestWithRetry
   )

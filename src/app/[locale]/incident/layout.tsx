@@ -1,9 +1,9 @@
 import { Layout } from '@/types/layout'
 import { NextIntlClientProvider, useMessages } from 'next-intl'
+import { StaffProvider } from './components/StaffContext'
 import { Article, PageBody, PageLayout } from '@/components'
-import { pick } from '@/lib/utils/utils'
-import { Header } from '@/app/[locale]/components/Header'
 import { Footer } from '@/app/[locale]/components/Footer'
+import { StaffMenu } from './components/StaffMenu'
 import React from 'react'
 import { IncidentScrollToTopOnRoute } from '@/app/[locale]/incident/components/IncidentScrollToTopOnRoute'
 
@@ -11,27 +11,19 @@ export default function IncidentLayout({ children }: Layout) {
   const messages = useMessages()
 
   return (
-    <>
-      <IncidentScrollToTopOnRoute />
-      <PageLayout>
-        <NextIntlClientProvider
-          messages={pick(messages, 'current_organisation')}
-        >
-          <Header />
-        </NextIntlClientProvider>
-
-        <PageBody>
-          <NextIntlClientProvider messages={messages}>
+    <NextIntlClientProvider messages={messages}>
+      <StaffProvider>
+        <IncidentScrollToTopOnRoute />
+        <PageLayout>
+          <StaffMenu />
+          <PageBody>
             <Article className="max-w-3xl mx-auto px-4 lg:px-0">
               {children}
             </Article>
-          </NextIntlClientProvider>
-        </PageBody>
-
-        <NextIntlClientProvider messages={pick(messages, 'footer')}>
+          </PageBody>
           <Footer />
-        </NextIntlClientProvider>
-      </PageLayout>
-    </>
+        </PageLayout>
+      </StaffProvider>
+    </NextIntlClientProvider>
   )
 }

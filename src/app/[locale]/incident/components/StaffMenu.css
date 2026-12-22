@@ -1,0 +1,92 @@
+.utrecht-page-header.staff-header {
+  --utrecht-page-header-content-padding-block-start: 0.75rem;
+  --utrecht-page-header-content-padding-block-end: 0.75rem;
+  --utrecht-page-header-content-max-inline-size: 80rem;
+  --staff-border: 1px solid var(--basis-color-default-border-subtle);
+  border-block-end: var(--staff-border);
+  position: relative;
+}
+
+.staff-header img {
+  @apply max-h-14 max-w-32 w-auto;
+}
+
+.staff-search .utrecht-textbox,
+.staff-search > button {
+  @apply h-12 m-0;
+  --utrecht-form-control-placeholder-font-style: normal;
+}
+
+.staff-search > button {
+  @apply grid place-items-center p-0 w-12 flex-none;
+}
+
+.staff-nav {
+  @apply flex flex-wrap items-center gap-x-4;
+  --utrecht-link-text-decoration: none;
+}
+
+.staff-nav :is(a, button) {
+  @apply inline-flex items-center gap-1.5 min-h-12 font-semibold text-inherit hover:underline underline-offset-4;
+}
+
+.staff-nav a[aria-current] {
+  @apply text-primary font-bold;
+  box-shadow: inset 0 -3px currentColor;
+}
+
+.staff-nav button {
+  padding-inline-start: 1rem;
+  border-inline-start: var(--staff-border);
+}
+
+.staff-results,
+.staff-panel {
+  @apply absolute z-50 overflow-auto overscroll-contain shadow-bottom;
+  background: var(--basis-color-default-bg-document);
+}
+
+.staff-results {
+  @apply inset-x-0 top-[calc(100%+0.25rem)] max-h-[min(22rem,50dvh)] px-3 py-2;
+  border: var(--staff-border);
+}
+
+.staff-results li a {
+  @apply flex items-center justify-between gap-4 py-2.5 [&_svg]:shrink-0;
+  border-block-start: var(--staff-border);
+  overflow-wrap: anywhere;
+}
+
+.staff-results li a:hover,
+.staff-header button[aria-expanded='true'] {
+  background: var(--basis-color-default-bg-hover);
+}
+
+@media (max-width: 69rem) {
+  .utrecht-page-header.staff-header {
+    --utrecht-page-header-content-padding-block-start: 0;
+    --utrecht-page-header-content-padding-block-end: 0;
+  }
+
+  .staff-header img {
+    @apply max-h-10 max-w-24;
+  }
+
+  .staff-search {
+    position: static;
+  }
+
+  .staff-results {
+    @apply top-12 max-h-[calc(100%-3rem)];
+  }
+
+  .staff-nav :is(a, button) {
+    @apply w-full py-3 px-4 font-normal justify-start;
+    border: none;
+    border-block-end: var(--staff-border);
+  }
+
+  .staff-nav a[aria-current] {
+    @apply underline shadow-none;
+  }
+}
