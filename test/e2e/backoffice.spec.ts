@@ -23,6 +23,18 @@ async function setupStaff(page: Page, draft: Partial<FormStoreState>) {
     }
     const responses: Record<string, unknown> = {
       '/signals/v1/private/me/': { id: 42, is_superuser: true },
+      '/signals/v1/private/search/':
+        searchParams.get('page') === '1'
+          ? {
+              count: 2,
+              results: [{ id: 14, id_display: 'SIG-14', text: 'Fiets' }],
+              _links: { next: { href: '?page=2' } },
+            }
+          : {
+              count: 2,
+              results: [{ id: 15, id_display: 'SIG-15', text: 'Bakfiets' }],
+              _links: { previous: { href: '?page=1' } },
+            },
       '/signals/v1/private/sources/':
         searchParams.get('page') === '1'
           ? {
@@ -165,6 +177,7 @@ test('rejected credentials do not expose staff fields', async ({ page }) => {
   await expect(
     page.getByRole('navigation', { name: 'Medewerkers' })
   ).toHaveCount(0)
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
   await expect(page.getByRole('combobox')).toHaveCount(0)
 })
 
@@ -184,6 +197,31 @@ test('remembers only an available source for the current staff member', async ({
   })
   await page.reload()
   await expect(source).toHaveValue('')
+})
+
+test('staff search links to the matching backoffice report', async ({
+  page,
+}) => {
+  await setupStaff(page, {})
+  await page.goto('/nl/incident')
+  const search = page.getByRole('searchbox')
+  await page.getByRole('textbox').fill('Mijn melding')
+  await search.fill('Fiets')
+  const request = page.waitForRequest('**/signals/v1/private/search/**')
+  await search.press('Enter')
+  expect(new URL((await request).url()).searchParams.get('q')).toBe('Fiets')
+  const result = page.getByRole('link', { name: 'SIG-14 – Fiets' })
+  await expect(result).toHaveAttribute('href', '/manage/incident/14')
+  await page.getByRole('button', { name: 'Volgende resultaten' }).click()
+  await expect(
+    page.getByRole('link', { name: 'SIG-15 – Bakfiets' })
+  ).toHaveAttribute('href', '/manage/incident/15')
+  await page.getByRole('button', { name: 'Vorige resultaten' }).click()
+  await expect(result).toBeVisible()
+  await search.press('Escape')
+  await expect(result).toHaveCount(0)
+  await expect(search).toBeFocused()
+  await expect(page.getByRole('textbox')).toHaveValue('Mijn melding')
 })
 
 test('staff fields identify missing source and subcategory', async ({
