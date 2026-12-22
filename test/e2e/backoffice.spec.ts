@@ -5,10 +5,24 @@ import { FormStep } from '@/types/form'
 import { FormStoreState } from '@/types/stores'
 import { createSessionStorageFixture } from '@/store/form_store'
 
-const sourceLabel = 'Hoe komt de melding binnen?'
-const categoryLabel = 'Subcategorie'
 const description = 'De afvalbak bij het bankje in het park is vol.'
 const coordinates = [52.09, 5.12]
+const staff = {
+  userId: 42,
+  categoryLabel: 'Overig – Overig',
+  source: 'Telefoon',
+  priority: PriorityEnum.NORMAL,
+  type: 'SIG',
+} as const
+const summary = {
+  description,
+  coordinates,
+  last_completed_step: FormStep.STEP_3_CONTACT,
+}
+const readDraft = (page: Page) =>
+  page.evaluate(
+    () => JSON.parse(sessionStorage.getItem('form')!).state.formState
+  )
 
 function categoryFixture(name: string, sub: string) {
   return {
@@ -18,12 +32,19 @@ function categoryFixture(name: string, sub: string) {
   }
 }
 
-async function setupStaff(page: Page, draft: Partial<FormStoreState> = {}) {
+async function openReport(
+  page: Page,
+  draft: Partial<FormStoreState> = {},
+  authenticated = true
+) {
   const fixture = createSessionStorageFixture({ coordinates, ...draft })
-  await page.addInitScript(({ form }) => {
-    localStorage.setItem('accessToken', 'staff-token')
-    if (!sessionStorage.getItem('form')) sessionStorage.setItem('form', form)
-  }, fixture)
+  await page.addInitScript(
+    ({ form, authenticated }) => {
+      if (authenticated) localStorage.setItem('accessToken', 'staff-token')
+      if (!sessionStorage.getItem('form')) sessionStorage.setItem('form', form)
+    },
+    { form: fixture.form, authenticated }
+  )
   await page.route('**/signals/**', (route) => {
     const request = route.request()
     const { pathname, searchParams } = new URL(request.url())
@@ -59,37 +80,42 @@ async function setupStaff(page: Page, draft: Partial<FormStoreState> = {}) {
     }
     return route.fulfill({ json: responses[pathname] ?? {} })
   })
+  await page.goto(
+    draft.last_completed_step ? '/nl/incident/samenvatting' : '/nl/incident'
+  )
+  return {
+    source: page.getByLabel('Hoe komt de melding binnen?'),
+    category: page.getByRole('combobox', { name: 'Subcategorie' }),
+    next: page.getByRole('button', { name: 'Volgende' }),
+    search: page.getByRole('searchbox'),
+  }
 }
 
 test('staff can override and submit a private report', async ({ page }) => {
-  await setupStaff(page)
-  await page.goto('/nl/incident')
-  const progress = page.locator('.signalen-progress-bar')
-  await expect(progress).toHaveAttribute('value', '0.25')
+  const { source, category, next } = await openReport(page)
+  await expect(page.locator('.signalen-progress-bar')).toHaveAttribute(
+    'value',
+    '0.25'
+  )
   const menu = page.getByRole('navigation', { name: 'Medewerkers' })
   const overview = menu.getByRole('link', { name: 'Overzicht' })
   await expect(overview).toHaveAttribute('href', '/manage/incidents')
-  const category = page.getByRole('combobox', { name: categoryLabel })
 
-  await page
-    .getByRole('textbox', { name: /Waar gaat het om/ })
-    .fill(description)
+  await page.getByRole('textbox').fill(description)
   await expect(category).toHaveValue('Overig – Overig')
   await category.fill('Afvalbak')
   await page.getByRole('option', { name: 'Afval – Afvalbak' }).click()
-  const source = page.getByRole('combobox', { name: sourceLabel })
   await source.selectOption('Telefoon')
-  await expect(page.getByRole('radio', { name: 'Normaal' })).toBeChecked()
-  await page.getByRole('radio', { name: 'Hoog' }).check()
+  await expect(page.getByLabel('Normaal')).toBeChecked()
+  await page.getByLabel('Hoog').check()
   const type = page.getByRole('radio', { name: 'Melding', exact: true })
   await expect(type).toBeChecked()
-  await page.getByRole('radio', { name: 'Aanvraag' }).check()
+  await page.getByLabel('Aanvraag').check()
   await expect(category).toHaveValue('Afval – Afvalbak')
   const scan = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
   expect(scan.violations).toEqual([])
-  const next = page.getByRole('button', { name: 'Volgende' })
   const questions = page.waitForRequest('**/signals/v1/public/questions/**')
   await next.click()
   const query = new URL((await questions).url()).searchParams
@@ -118,83 +144,75 @@ test('staff can override and submit a private report', async ({ page }) => {
     },
   })
   await expect(page.getByText('SIG-123')).toBeVisible()
+  expect(await readDraft(page)).toMatchObject({
+    description: '',
+    sig_number: 'SIG-123',
+  })
   await menu.getByRole('link', { name: 'Melden' }).click()
   await expect(page.getByRole('textbox')).toHaveValue('')
   await expect(source).toHaveValue('Telefoon')
 })
 
 for (const flow of ['public', 'private']) {
-  test(`${flow} shows only validation errors`, async ({ page }) => {
-    const draft = {
-      description,
-      coordinates,
-      last_completed_step: FormStep.STEP_3_CONTACT,
-    }
-    if (flow === 'private') {
-      await setupStaff(page, {
-        ...draft,
-        staff: {
-          userId: 42,
-          categoryLabel: 'Overig – Overig',
-          source: 'Telefoon',
-          priority: PriorityEnum.NORMAL,
-          type: 'SIG',
-        },
-      })
-    } else {
-      await page.addInitScript(({ form }) => {
-        sessionStorage.setItem('form', form)
-      }, createSessionStorageFixture(draft))
-    }
-    const endpoint = `**/signals/v1/${flow}/signals/`
-    await page.route(endpoint, (route) =>
+  test(`${flow} uses the standard submission error`, async ({ page }) => {
+    const signedIn = flow === 'private'
+    await openReport(page, signedIn ? { ...summary, staff } : summary, signedIn)
+    await page.route(`**/signals/v1/${flow}/signals/`, (route) =>
       route.fulfill({
         status: 400,
         json: { location: { location: 'Niet-bestaand adres.' } },
       })
     )
-    await page.goto('/nl/incident/samenvatting')
-    const submit = page.getByRole('button', { name: 'Verstuur' })
-    const alert = page
-      .getByRole('alert')
-      .filter({ hasText: 'Versturen mislukt' })
-    await submit.click()
-    await expect(alert).toContainText('Niet-bestaand adres.')
-
-    await page.route(endpoint, (route) =>
-      route.fulfill({
-        status: 500,
-        json: { detail: 'Internal exception' },
-      })
-    )
-    await submit.click()
-    await expect(alert).toContainText('Wegens een technische fout')
-    await expect(alert).not.toContainText('Internal exception')
-    await expect(alert).not.toContainText('Niet-bestaand adres.')
+    await page.getByRole('button', { name: 'Verstuur' }).click()
+    await expect(page.getByText(/Wegens een technische fout/)).toBeVisible()
+    await expect(page.getByText('Niet-bestaand adres.')).toHaveCount(0)
+    expect(await readDraft(page)).toMatchObject({ description })
   })
 }
 
+test('a different account cannot see the draft', async ({ page }) => {
+  await openReport(page, { ...summary, staff: { ...staff, userId: 43 } })
+  await expect(page.getByText(/Uw medewerkerssessie/)).toBeVisible()
+  await expect(page.getByText(description)).toHaveCount(0)
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+})
+
 test('a category change invalidates later draft steps', async ({ page }) => {
-  await setupStaff(page, {
-    description,
-    last_completed_step: FormStep.STEP_3_CONTACT,
+  const { source, category, next } = await openReport(page, {
+    ...summary,
+    extra_properties: [
+      { id: 'old', label: 'Old', category_url: 'overig', answer: 'yes' },
+    ],
+    selectedFeatures: [
+      {
+        type: 'Feature',
+        id: 1,
+        internal_id: 1,
+        label: 'Old',
+        description: 'Old',
+        properties: {},
+        geometry: { type: 'Point', coordinates: [5.12, 52.09] },
+      },
+    ],
   })
-  await page.goto('/nl/incident/samenvatting')
   await expect(page.getByRole('textbox')).toHaveValue(description)
-  const category = page.getByRole('combobox', { name: categoryLabel })
   await category.fill('Afvalbak')
   await category.press('ArrowDown')
   await category.press('Enter')
   await expect(category).toHaveValue('Afval – Afvalbak')
-  await page.getByLabel(sourceLabel).selectOption('Balie')
-  await page.getByRole('button', { name: 'Volgende' }).click()
+  await source.selectOption('Balie')
+  await next.click()
   await expect(page).toHaveURL(/incident\/vulaan/)
+  expect(await readDraft(page)).toMatchObject({
+    extra_properties: [],
+    selectedFeatures: [],
+  })
   await page.evaluate(() =>
     localStorage.setItem('signalen.staff.42.source', 'Telefoon')
   )
   for (const step of ['contact', 'samenvatting']) {
     await page.goto('/nl/incident/' + step)
-    await expect(page.getByLabel(sourceLabel)).toHaveValue('Balie')
+    await expect(source).toHaveValue('Balie')
     await expect(category).toHaveValue('Afval – Afvalbak')
   }
 })
@@ -213,9 +231,7 @@ test('rejected credentials do not expose staff fields', async ({ page }) => {
 })
 
 test('remembers an available source per user', async ({ page }) => {
-  await setupStaff(page)
-  await page.goto('/nl/incident')
-  const source = page.getByLabel(sourceLabel)
+  const { source } = await openReport(page)
   await source.selectOption('Balie')
   await source.selectOption('Telefoon')
   await page.reload()
@@ -229,11 +245,10 @@ test('remembers an available source per user', async ({ page }) => {
 })
 
 test('staff search links to matching reports', async ({ page }) => {
-  await setupStaff(page)
-  await page.goto('/nl/incident')
-  const search = page.getByRole('searchbox')
+  const { search } = await openReport(page)
   await page.getByRole('textbox').fill('Mijn melding')
   const header = page.getByRole('banner')
+  await page.evaluate(() => document.fonts.ready)
   const before = await header.boundingBox()
   const request = page.waitForRequest('**/signals/v1/private/search/**')
   await search.fill('Fiets')
@@ -263,7 +278,7 @@ test('staff search links to matching reports', async ({ page }) => {
 })
 
 test('staff must choose a source and subcategory', async ({ page }) => {
-  await setupStaff(page)
+  const { source, category, next } = await openReport(page)
   await page.route('**/signals/category/prediction', (route) =>
     route.fulfill({
       json: {
@@ -272,16 +287,13 @@ test('staff must choose a source and subcategory', async ({ page }) => {
       },
     })
   )
-  await page.goto('/nl/incident')
   await page.getByRole('textbox').fill('Er staat een fiets in het park.')
-  const source = page.getByLabel(sourceLabel)
-  const category = page.getByRole('combobox', { name: categoryLabel })
   await expect(source).toBeVisible()
   await category.click()
   const option = page.getByRole('option', { name: 'Afval – Afvalbak' })
   await expect(option).toBeVisible()
   await category.press('Escape')
-  await page.getByRole('button', { name: 'Volgende' }).click()
+  await next.click()
   await expect(source).toHaveAttribute('aria-invalid', 'true')
   await expect(source).toHaveAccessibleDescription(
     'Kies een bron uit de lijst.'
@@ -294,10 +306,8 @@ test('staff must choose a source and subcategory', async ({ page }) => {
 
 test('Escape closes search then the mobile menu', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await setupStaff(page)
-  await page.goto('/nl/incident')
+  const { search } = await openReport(page)
   const toggle = page.getByRole('button', { name: 'Menu' })
-  const search = page.getByRole('searchbox')
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(search).toBeHidden()
   await toggle.press('Enter')

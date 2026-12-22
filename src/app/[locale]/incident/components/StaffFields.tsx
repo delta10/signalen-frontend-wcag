@@ -27,23 +27,17 @@ import {
   reportTypes,
   StaffOptions,
 } from '@/services/backoffice/options'
-import { useFormStore } from '@/store/form_store'
 
 export function StaffSource({ options }: { options: StaffOptions }) {
   const { sources, sourceKey } = options
   const t = useTranslations('backoffice')
   const id = useId()
-  const [saved] = useState(
-    () =>
-      useFormStore.getState().formState.staff?.source ??
-      localStorage.getItem(sourceKey)
-  )
   const {
     field,
     fieldState: { invalid },
   } = useController({
     name: 'staff.source',
-    defaultValue: saved && sources.includes(saved) ? saved : '',
+    defaultValue: options.defaultSource,
   })
 
   return (

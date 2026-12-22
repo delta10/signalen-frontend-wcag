@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
 import { useMediaQuery } from 'usehooks-ts'
 import { IconLogout, IconMenu2, IconX } from '@tabler/icons-react'
+import { Header } from '@/app/[locale]/components/Header'
 import { Link, LinkButton } from '@/components'
 import { NextLinkWrapper } from '@/components/ui/NextLinkWrapper'
 import { useConfig } from '@/contexts/ConfigContext'
@@ -21,7 +22,12 @@ export function StaffMenu() {
   const { featureFlags } = useConfig()
   const showV1 = featureFlags?.showStandardTextAdminV1 ?? true
   const showV2 = featureFlags?.showStandardTextAdminV2
-  if (!session) return null
+  if (!session) return <Header />
+
+  function logout() {
+    useFormStore.getState().resetForm()
+    session?.logout()
+  }
 
   const menu = (onNavigate?: () => void) => (
     <>
@@ -52,37 +58,35 @@ export function StaffMenu() {
           <Link href="/instellingen/">{t('settings')}</Link>
         )}
 
-        <LinkButton
-          inline
-          onClick={() => {
-            useFormStore.getState().resetForm()
-            session.logout()
-          }}
-        >
+        <LinkButton inline onClick={logout}>
           <IconLogout size={20} aria-hidden /> {t('logout')}
         </LinkButton>
       </nav>
     </>
   )
 
-  if (!mobile) return menu()
+  if (!mobile) return <Header>{menu()}</Header>
   return (
-    <Popover
-      key={path}
-      className="staff-mobile flex flex-1 items-center justify-between text-lg"
-    >
-      {({ open, close }) => (
-        <>
-          <strong>{t('title')}</strong>
-          <PopoverButton
-            aria-label={t('menu')}
-            className="grid size-14 place-items-center text-inherit"
-          >
-            {open ? <IconX aria-hidden /> : <IconMenu2 aria-hidden />}
-          </PopoverButton>
-          <PopoverPanel className="staff-panel">{menu(close)}</PopoverPanel>
-        </>
-      )}
-    </Popover>
+    <Header>
+      <Popover
+        key={path}
+        className="flex flex-1 items-center justify-between text-lg"
+      >
+        {({ open, close }) => (
+          <>
+            <strong>{t('title')}</strong>
+            <PopoverButton
+              aria-label={t('menu')}
+              className="grid size-14 place-items-center text-inherit"
+            >
+              {open ? <IconX aria-hidden /> : <IconMenu2 aria-hidden />}
+            </PopoverButton>
+            <PopoverPanel className="staff-panel top-full end-0 w-[min(21rem,94vw)] max-h-[calc(100dvh-4rem)] text-base">
+              {menu(close)}
+            </PopoverPanel>
+          </>
+        )}
+      </Popover>
+    </Header>
   )
 }

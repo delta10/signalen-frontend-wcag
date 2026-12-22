@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Divider } from '@/components/ui/Divider'
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { useStaff } from '@/app/[locale]/incident/components/StaffContext'
-import { stepToPath, usePathname, useRouter } from '@/routing/navigation'
+import { redirect, stepToPath, useRouter } from '@/routing/navigation'
 import { createSignalsClient } from '@/services/client/api-client'
 import { postAttachments } from '@/services/attachment/attachments'
 import {
@@ -14,14 +14,13 @@ import {
   PrivateSignalSerializerList,
   PublicSignalCreate,
 } from '@/services/client'
-import { useFormStore } from '@/store/form_store'
+import { createFormState, useFormStore } from '@/store/form_store'
 import { Paragraph, Heading } from '@/components/index'
 import PreviewFile from '@/components/ui/upload/PreviewFile'
-import { SubmitAlert, getSubmissionErrors } from './SubmitAlert'
+import { SubmitAlert } from '@/app/[locale]/incident/summary/components/SubmitAlert'
 import { NextLinkWrapper } from '@/components/ui/NextLinkWrapper'
 import { FormStep } from '@/types/form'
 import { LocationMap } from '@/components/ui/LocationMap'
-import { getCurrentStep } from '@/lib/utils/stepper'
 import { getAttachments } from '@/lib/utils/attachments'
 import { useConfig } from '@/contexts/ConfigContext'
 import { ParagraphOrList } from '@/components/ui/ParagraphOrList'
@@ -47,10 +46,8 @@ const IncidentSummaryForm = () => {
   const { updateForm, formState } = useFormStore()
   const { staff } = formState
   const router = useRouter()
-  const [errors, setErrors] = useState<string[] | null>(null)
+  const [error, setError] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(false)
-  const pathname = usePathname()
-  const step = getCurrentStep(pathname)
   const config = useConfig()
   const locale = useLocale()
 
@@ -63,8 +60,14 @@ const IncidentSummaryForm = () => {
     [formState.attachments]
   )
 
+  // The private draft is gone once created, even while photos are uploading.
+  if (session && !staff) {
+    if (loading) return <SubmitAlert loading error={false} />
+    redirect({ href: '/incident/thankyou', locale })
+  }
+
   const handleSignalSubmit = async () => {
-    setErrors(null)
+    setError(false)
     setLoading(true)
     const api = session?.api ?? createSignalsClient(config.baseUrlApi).v1
 
@@ -113,9 +116,9 @@ const IncidentSummaryForm = () => {
 
       // Set SIG number
       updateForm({
-        ...formState,
+        ...(staff ? createFormState({}) : formState),
         sig_number: res.id_display,
-        last_completed_step: Math.max(formState.last_completed_step, step),
+        last_completed_step: FormStep.STEP_4_SUMMARY,
       })
 
       try {
@@ -137,13 +140,24 @@ const IncidentSummaryForm = () => {
         // The report was created. Retrying it would create a duplicate.
         console.error('One of the attachments failed while uploading')
       }
-      router.push(stepToPath[FormStep.STEP_5_THANK_YOU])
-    } catch (error) {
-      setErrors(getSubmissionErrors(error))
+      if (!session) router.push(stepToPath[FormStep.STEP_5_THANK_YOU])
+    } catch {
+      setError(true)
     } finally {
       setLoading(false)
     }
   }
+
+  const description = tStepReport('form.describe_textarea_heading')
+  const details = staff
+    ? [
+        [tStaff('source'), staff.source],
+        [description, formState.description],
+        [tStaff('category'), staff.categoryLabel],
+        [tStaff('priority'), tStaff(`priorities.${staff.priority}`)],
+        [tStaff('type'), tStaff(`types.${staff.type}`)],
+      ]
+    : [[description, formState.description]]
 
   const numberFormat = new Intl.NumberFormat(locale)
   const unitDisplay: 'short' | 'long' = 'long'
@@ -163,33 +177,10 @@ const IncidentSummaryForm = () => {
             {t('step_marker', { step: 1 })} {tStepReport('heading')}
           </Heading>
         </SummaryGridHeading>
-        <SummaryGridMain className="flex flex-col gap-4">
-          {staff && (
-            <IncidentSummaryFormItem
-              title={tStaff('source')}
-              value={staff.source}
-            />
-          )}
-          <IncidentSummaryFormItem
-            title={tStepReport('form.describe_textarea_heading')}
-            value={formState.description}
-          />
-          {staff && (
-            <>
-              <IncidentSummaryFormItem
-                title={tStaff('category')}
-                value={staff.categoryLabel}
-              />
-              <IncidentSummaryFormItem
-                title={tStaff('priority')}
-                value={tStaff(`priorities.${staff.priority}`)}
-              />
-              <IncidentSummaryFormItem
-                title={tStaff('type')}
-                value={tStaff(`types.${staff.type}`)}
-              />
-            </>
-          )}
+        <SummaryGridMain className={staff ? 'flex flex-col gap-4' : undefined}>
+          {details.map(([title, value]) => (
+            <IncidentSummaryFormItem key={title} title={title} value={value} />
+          ))}
           {files.length > 0 && (
             <IncidentSummaryFormAttachments
               title={tStepReport('form.describe_upload_heading')}
@@ -362,13 +353,11 @@ const IncidentSummaryForm = () => {
         </SummaryGridLink>
       </SummaryGrid>
 
-      <SubmitAlert errors={errors} loading={loading} />
+      <SubmitAlert error={error} loading={loading} />
 
       <IncidentFormFooter
         handleSignalSubmit={handleSignalSubmit}
-        ariaDescribedById={
-          loading || errors ? 'submit-described-by' : undefined
-        }
+        ariaDescribedById={loading || error ? 'submit-described-by' : undefined}
         loading={loading}
       />
     </div>

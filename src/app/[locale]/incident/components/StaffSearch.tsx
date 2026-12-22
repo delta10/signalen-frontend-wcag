@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useEventListener } from 'usehooks-ts'
+import useDebounce from '@/hooks/useDebounce'
 import { IconChevronRight, IconSearch, IconX } from '@tabler/icons-react'
 import { Button, Link, LinkButton, Textbox } from '@/components'
 import type { StaffSession } from '@/services/backoffice/session'
@@ -9,46 +10,37 @@ import type { PaginatedPrivateSignalSerializerListList as SearchPage } from '@/s
 export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
   const t = useTranslations('backoffice')
   const tButton = useTranslations('general.button')
-  const [search, setSearch] = useState({ query: '', page: 1, delay: 0 })
+  const [{ text, page }, setSearch] = useState({ text: '', page: 1 })
+  const query = text.trim()
+  const ready = useDebounce(text, 350) === text
   const [results, setResults] = useState<SearchPage | 'error'>()
-  const [dismissed, setDismissed] = useState(false)
+  const [open, setOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const summary = useRef<HTMLDivElement>(null)
-  const { query, page } = search
 
-  function dismissOutside(event: Event) {
+  function trackFocus(event: Event) {
     const form = input.current?.form
-    if (query && form && !event.composedPath().includes(form))
-      setDismissed(true)
+    if (form) setOpen(event.composedPath().includes(form))
   }
-  useEventListener('pointerdown', dismissOutside)
-  useEventListener('focusin', dismissOutside)
+  useEventListener('pointerdown', trackFocus)
+  useEventListener('focusin', trackFocus)
 
   useEffect(() => {
-    const { query, page, delay } = search
-    if (!query) return
-    let request: ReturnType<typeof api.v1PrivateSearchList> | undefined
-    const timer = setTimeout(() => {
-      request = api.v1PrivateSearchList('-created_at', page, 10, query)
-      request.then(setResults, () => {
-        if (!request?.isCancelled) setResults('error')
-      })
-    }, delay)
-    return () => {
-      clearTimeout(timer)
-      request?.cancel()
-    }
-  }, [api, search])
+    if (!query || !ready) return
+    const request = api.v1PrivateSearchList('-created_at', page, 10, query)
+    request.then(setResults, () => {
+      if (!request.isCancelled) setResults('error')
+    })
+    return () => request.cancel()
+  }, [api, query, ready, page])
 
-  function runSearch(text: string, page = 1, delay = 0) {
-    setDismissed(false)
+  function search(text: string, page = 1) {
+    setSearch({ text, page })
     setResults(undefined)
-    setSearch({ query: text.trim(), page, delay })
   }
 
   function close() {
-    runSearch('')
-    input.current?.form?.reset()
+    search('')
     input.current?.focus()
   }
 
@@ -63,7 +55,7 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
         type="button"
         className={direction === 'next' ? 'ms-auto' : undefined}
         onClick={() => {
-          runSearch(query, target)
+          search(text, target)
           summary.current?.focus()
         }}
       >
@@ -78,12 +70,10 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
       className="staff-search relative flex min-w-0 flex-[1_1_12rem]"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!query) return
-        if (!response || dismissed) runSearch(query)
         summary.current?.focus()
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && query) {
+        if (event.key === 'Escape' && text) {
           event.preventDefault()
           event.stopPropagation()
           close()
@@ -95,8 +85,8 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
         ref={input}
         aria-label={t('search')}
         placeholder={t('search')}
-        onFocus={() => setDismissed(false)}
-        onChange={(event) => runSearch(event.target.value, 1, 350)}
+        value={text}
+        onChange={(event) => search(event.target.value)}
         className="min-w-0 w-full !max-w-full"
         required
       />
@@ -104,7 +94,7 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
         <IconSearch aria-hidden />
       </Button>
       <section
-        hidden={!query || dismissed}
+        hidden={!query || !open}
         aria-label={t('search')}
         className="staff-results"
       >
@@ -115,7 +105,7 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
             role="status"
             className="text-sm font-bold"
           >
-            {!results && t('search_loading')}
+            {!results && ready && t('search_loading')}
             {results === 'error' && t('search_error')}
             {response &&
               (reports.length

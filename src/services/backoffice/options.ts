@@ -24,7 +24,11 @@ async function allPages<T>(
   }
 }
 
-export async function getStaffOptions(baseUrl: string, session: StaffSession) {
+export async function getStaffOptions(
+  baseUrl: string,
+  session: StaffSession,
+  source?: string
+) {
   const api = createSignalsClient(baseUrl).v1
   const [categories, sources] = await Promise.all([
     allPages((page) => api.v1PublicTermsCategoriesList(page, 100)),
@@ -47,10 +51,13 @@ export async function getStaffOptions(baseUrl: string, session: StaffSession) {
   if (!choices.length || !sourceNames.length)
     throw new Error('Missing staff options')
 
+  const sourceKey = `signalen.staff.${session.userId}.source`
+  const saved = source ?? localStorage.getItem(sourceKey)
   return {
     categories: new Map(choices.map((choice) => [choice.value, choice])),
     sources: sourceNames,
-    sourceKey: `signalen.staff.${session.userId}.source`,
+    sourceKey,
+    defaultSource: saved && sourceNames.includes(saved) ? saved : '',
   }
 }
 

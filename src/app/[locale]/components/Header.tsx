@@ -38,10 +38,17 @@ const Header = ({ children }: PropsWithChildren) => {
 
   return (
     <>
-      <PageHeader>
-        <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
+      <PageHeader className={children ? 'staff-header' : undefined}>
+        <div
+          className={
+            children
+              ? 'flex flex-wrap items-center gap-x-4'
+              : 'flex flex-col md:flex-row gap-4 md:items-center justify-between'
+          }
+        >
           {homepageHref ? (
             <Link
+              className={children ? 'leading-[0]' : undefined}
               boxContent
               href={homepageHref}
               aria-labelledby="logo-link-label"

@@ -54,6 +54,7 @@ export const IncidentDescriptionForm = () => {
   const tReport = useTranslations('describe_report')
   const tGeneral = useTranslations('general')
   const { updateForm, formState } = useFormStore()
+  const draft = formState.staff
   const currentCategory = `${formState.main_category}/${formState.sub_category}`
   const router = useRouter()
   const pathname = usePathname()
@@ -99,9 +100,9 @@ export const IncidentDescriptionForm = () => {
     defaultValues: {
       staff: session
         ? {
-            category: formState.staff ? currentCategory : '',
-            priority: formState.staff?.priority ?? PriorityEnum.NORMAL,
-            type: formState.staff?.type ?? 'SIG',
+            category: draft ? currentCategory : '',
+            priority: draft?.priority ?? PriorityEnum.NORMAL,
+            type: draft?.type ?? 'SIG',
           }
         : undefined,
       description: formState.description,
@@ -113,7 +114,7 @@ export const IncidentDescriptionForm = () => {
   useEffect(() => {
     if (!session || options !== undefined) return
     let cancelled = false
-    getStaffOptions(config.baseUrlApi, session)
+    getStaffOptions(config.baseUrlApi, session, draft?.source)
       .catch(() => null)
       .then((result) => {
         if (!cancelled) setOptions(result)
@@ -121,7 +122,7 @@ export const IncidentDescriptionForm = () => {
     return () => {
       cancelled = true
     }
-  }, [session, config.baseUrlApi, options])
+  }, [session, config.baseUrlApi, options, draft?.source])
 
   const description = useWatch({ control: form.control, name: 'description' })
   const debouncedDescription = useDebounce(description, 100)
@@ -131,7 +132,7 @@ export const IncidentDescriptionForm = () => {
       return
     }
     const manualCategory = () => getFieldState('staff.category').isDirty
-    if (session && (!options || formState.staff || manualCategory())) return
+    if (session && (!options || draft || manualCategory())) return
 
     let cancelled = false
 
@@ -168,7 +169,7 @@ export const IncidentDescriptionForm = () => {
     updateForm,
     session,
     options,
-    formState.staff,
+    draft,
     getFieldState,
     setValue,
   ])
@@ -193,10 +194,11 @@ export const IncidentDescriptionForm = () => {
       }
       next.main_category = choice.main
       next.sub_category = choice.sub
+      if (!draft || category !== currentCategory)
+        next.last_completed_step = step
       if (category !== currentCategory) {
         next.extra_properties = []
         next.selectedFeatures = []
-        next.last_completed_step = step
       }
     }
     updateForm(next)

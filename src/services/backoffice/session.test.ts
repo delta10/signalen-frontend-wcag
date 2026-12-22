@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type {} from 'vitest/jsdom'
+import { afterEach, expect, test, vi } from 'vitest'
 import { getStaffSession } from './session'
 import { createSignalsClient } from '@/services/client/api-client'
 import type { AppConfig } from '@/types/config'
@@ -33,17 +34,10 @@ const config = {
   },
 } as AppConfig
 
-beforeEach(() => {
-  const values = new Map<string, string>()
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-    removeItem: (key: string) => values.delete(key),
-  })
-})
+vi.stubGlobal('localStorage', jsdom.window.localStorage)
 
 afterEach(() => {
-  vi.unstubAllGlobals()
+  localStorage.clear()
   vi.clearAllMocks()
 })
 

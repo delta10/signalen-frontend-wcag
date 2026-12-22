@@ -5,33 +5,12 @@ import {
   Paragraph,
 } from '@utrecht/component-library-react/dist/css-module'
 import { Heading, MultilineData } from '@utrecht/component-library-react'
-import { ParagraphOrList } from '@/components/ui/ParagraphOrList'
-import { ApiError } from '@/services/client'
-
-function validationMessages(value: unknown): string[] {
-  if (typeof value === 'string' && value.trim()) return [value.trim()]
-  if (value && typeof value === 'object') {
-    return Object.values(value).flatMap(validationMessages)
-  }
-  return []
-}
-
-export function getSubmissionErrors(error: unknown): string[] {
-  if (
-    error instanceof ApiError &&
-    [400, 422].includes(error.status) &&
-    typeof error.body === 'object'
-  ) {
-    return [...new Set(validationMessages(error.body))]
-  }
-  return []
-}
 
 export const SubmitAlert = ({
-  errors,
+  error,
   loading,
 }: {
-  errors: string[] | null
+  error: boolean
   loading: boolean
 }) => {
   const t = useTranslations('describe_summary')
@@ -41,10 +20,10 @@ export const SubmitAlert = ({
 
   // Scroll to error message when an error occurs
   useEffect(() => {
-    if ((errors || loading) && alertRef.current) {
+    if ((error || loading) && alertRef.current) {
       alertRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
-  }, [errors, loading])
+  }, [error, loading])
 
   if (loading) {
     return (
@@ -57,26 +36,18 @@ export const SubmitAlert = ({
     )
   }
 
-  if (errors) {
+  if (error) {
     return (
-      <Alert ref={alertRef} type="error" role="alert" id="submit-described-by">
+      <Alert ref={alertRef} type="error" id="submit-described-by">
         <Heading level={3}>{t('submit_alert.error.heading')}</Heading>
-        {errors.length ? (
-          <div className="pt-2">
-            <ParagraphOrList
-              entries={errors.map((message) => [message, message])}
-            />
-          </div>
-        ) : (
-          <Paragraph className="pt-2">
-            {t('submit_alert.error.description', {
-              time: new Intl.DateTimeFormat(locale, {
-                hour: 'numeric',
-                minute: 'numeric',
-              }).format(new Date()),
-            })}
-          </Paragraph>
-        )}
+        <Paragraph className="pt-2">
+          {t('submit_alert.error.description', {
+            time: new Intl.DateTimeFormat(locale, {
+              hour: 'numeric',
+              minute: 'numeric',
+            }).format(new Date()),
+          })}
+        </Paragraph>
       </Alert>
     )
   }
