@@ -5,12 +5,13 @@ import {
   Paragraph,
 } from '@utrecht/component-library-react/dist/css-module'
 import { Heading, MultilineData } from '@utrecht/component-library-react'
+import { ParagraphOrList } from '@/components/ui/ParagraphOrList'
 
 export const SubmitAlert = ({
-  error,
+  errors,
   loading,
 }: {
-  error: boolean
+  errors: string[] | null
   loading: boolean
 }) => {
   const t = useTranslations('describe_summary')
@@ -20,10 +21,10 @@ export const SubmitAlert = ({
 
   // Scroll to error message when an error occurs
   useEffect(() => {
-    if ((error || loading) && alertRef.current) {
+    if ((errors || loading) && alertRef.current) {
       alertRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
-  }, [error, loading])
+  }, [errors, loading])
 
   if (loading) {
     return (
@@ -36,18 +37,26 @@ export const SubmitAlert = ({
     )
   }
 
-  if (error) {
+  if (errors) {
     return (
-      <Alert ref={alertRef} type="error" id="submit-described-by">
+      <Alert ref={alertRef} type="error" role="alert" id="submit-described-by">
         <Heading level={3}>{t('submit_alert.error.heading')}</Heading>
-        <Paragraph className="pt-2">
-          {t('submit_alert.error.description', {
-            time: new Intl.DateTimeFormat(locale, {
-              hour: 'numeric',
-              minute: 'numeric',
-            }).format(new Date()),
-          })}
-        </Paragraph>
+        {errors.length ? (
+          <div className="pt-2">
+            <ParagraphOrList
+              entries={errors.map((message) => [message, message])}
+            />
+          </div>
+        ) : (
+          <Paragraph className="pt-2">
+            {t('submit_alert.error.description', {
+              time: new Intl.DateTimeFormat(locale, {
+                hour: 'numeric',
+                minute: 'numeric',
+              }).format(new Date()),
+            })}
+          </Paragraph>
+        )}
       </Alert>
     )
   }

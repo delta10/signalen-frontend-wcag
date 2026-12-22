@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { PriorityEnum } from '@/services/client'
 import { FormStep } from '@/types/form'
 import { FormStoreState } from '@/types/stores'
 import { createSessionStorageFixture } from '@/store/form_store'
@@ -135,6 +136,59 @@ test('staff can override classification and submit a private report', async ({
     'Telefoon'
   )
 })
+
+for (const flow of ['public', 'private']) {
+  test(`${flow} submission shows validation errors and hides internal errors on retry`, async ({
+    page,
+  }) => {
+    const draft = {
+      description: 'Kapotte afvalbak',
+      coordinates: [52.09, 5.12],
+      last_completed_step: FormStep.STEP_3_CONTACT,
+    }
+    if (flow === 'private') {
+      await setupStaff(page, {
+        ...draft,
+        staff: {
+          userId: 42,
+          categoryLabel: 'Overig – Overig',
+          source: 'Telefoon',
+          priority: PriorityEnum.NORMAL,
+          type: 'SIG',
+        },
+      })
+    } else {
+      await page.addInitScript(({ form }) => {
+        sessionStorage.setItem('form', form)
+      }, createSessionStorageFixture(draft))
+    }
+    const endpoint = `**/signals/v1/${flow}/signals/`
+    await page.route(endpoint, (route) =>
+      route.fulfill({
+        status: 400,
+        json: { location: { location: 'Niet-bestaand adres.' } },
+      })
+    )
+    await page.goto('/nl/incident/samenvatting')
+    const submit = page.getByRole('button', { name: 'Verstuur' })
+    const alert = page
+      .getByRole('alert')
+      .filter({ hasText: 'Versturen mislukt' })
+    await submit.click()
+    await expect(alert).toContainText('Niet-bestaand adres.')
+
+    await page.route(endpoint, (route) =>
+      route.fulfill({
+        status: 500,
+        json: { detail: 'Internal exception' },
+      })
+    )
+    await submit.click()
+    await expect(alert).toContainText('Wegens een technische fout')
+    await expect(alert).not.toContainText('Internal exception')
+    await expect(alert).not.toContainText('Niet-bestaand adres.')
+  })
+}
 
 test('signing in with a draft returns to staff fields and changing category invalidates later steps', async ({
   page,

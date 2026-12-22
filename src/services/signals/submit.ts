@@ -2,12 +2,32 @@ import { postAttachments } from '@/services/attachment/attachments'
 import type { StaffSession } from '@/services/backoffice/session'
 import {
   _NestedLocationModel,
+  ApiError,
   PrivateSignalAttachment,
   PrivateSignalSerializerList,
   PublicSignalCreate,
 } from '@/services/client'
 import { createSignalsClient } from '@/services/client/api-client'
 import { FormStoreState } from '@/types/stores'
+
+function validationMessages(value: unknown): string[] {
+  if (typeof value === 'string' && value.trim()) return [value.trim()]
+  if (value && typeof value === 'object') {
+    return Object.values(value).flatMap(validationMessages)
+  }
+  return []
+}
+
+export function getSubmissionErrors(error: unknown): string[] {
+  if (
+    error instanceof ApiError &&
+    [400, 422].includes(error.status) &&
+    typeof error.body === 'object'
+  ) {
+    return [...new Set(validationMessages(error.body))]
+  }
+  return []
+}
 
 export async function submitSignal(
   baseUrl: string,

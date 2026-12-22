@@ -70,14 +70,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-block-size: 2.75rem;
+  min-block-size: 3rem;
   font-weight: 600;
   color: inherit;
 }
 
 .staff-nav a {
-  padding-block: 0.75rem;
-  border-block-end: 3px solid transparent;
+  border-block: 3px solid transparent;
 }
 
 .staff-nav a[aria-current] {
@@ -181,6 +180,7 @@
 .staff-panel :is(.staff-nav, .staff-actions) :is(a, button) {
   inline-size: 100%;
   padding: 0.75rem 1rem;
+  border-block-start: 0;
   border-block-end: 1px solid var(--basis-color-default-border-subtle);
   font-weight: normal;
   justify-content: flex-start;

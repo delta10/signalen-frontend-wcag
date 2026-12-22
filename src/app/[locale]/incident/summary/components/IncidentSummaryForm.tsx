@@ -6,7 +6,7 @@ import { Divider } from '@/components/ui/Divider'
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { useStaff } from '@/app/[locale]/incident/components/StaffContext'
 import { stepToPath, usePathname, useRouter } from '@/routing/navigation'
-import { submitSignal } from '@/services/signals/submit'
+import { getSubmissionErrors, submitSignal } from '@/services/signals/submit'
 import { useFormStore } from '@/store/form_store'
 import { Paragraph, Heading } from '@/components/index'
 import PreviewFile from '@/components/ui/upload/PreviewFile'
@@ -40,7 +40,7 @@ const IncidentSummaryForm = () => {
   const { updateForm, formState } = useFormStore()
   const { staff } = formState
   const router = useRouter()
-  const [error, setError] = useState<boolean>(false)
+  const [errors, setErrors] = useState<string[] | null>(null)
   const [loading, setLoading] = useState<boolean>(false)
   const pathname = usePathname()
   const step = getCurrentStep(pathname)
@@ -57,7 +57,7 @@ const IncidentSummaryForm = () => {
   )
 
   const handleSignalSubmit = async () => {
-    setError(false)
+    setErrors(null)
     setLoading(true)
     try {
       const number = await submitSignal(
@@ -72,8 +72,8 @@ const IncidentSummaryForm = () => {
         last_completed_step: Math.max(formState.last_completed_step, step),
       })
       router.push(stepToPath[FormStep.STEP_5_THANK_YOU])
-    } catch {
-      setError(true)
+    } catch (error) {
+      setErrors(getSubmissionErrors(error))
     } finally {
       setLoading(false)
     }
@@ -296,11 +296,13 @@ const IncidentSummaryForm = () => {
         </SummaryGridLink>
       </SummaryGrid>
 
-      <SubmitAlert error={error} loading={loading} />
+      <SubmitAlert errors={errors} loading={loading} />
 
       <IncidentFormFooter
         handleSignalSubmit={handleSignalSubmit}
-        ariaDescribedById="submit-described-by"
+        ariaDescribedById={
+          loading || errors ? 'submit-described-by' : undefined
+        }
         loading={loading}
       />
     </div>
