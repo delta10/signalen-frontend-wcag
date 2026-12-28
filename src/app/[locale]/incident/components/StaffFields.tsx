@@ -12,6 +12,9 @@ import {
 } from '@headlessui/react'
 import { IconChevronDown } from '@tabler/icons-react'
 import {
+  Alert,
+  Button,
+  Paragraph,
   FormField,
   FormFieldErrorMessage,
   FormLabel,
@@ -28,7 +31,29 @@ import {
   StaffOptions,
 } from '@/services/backoffice/options'
 
-export function StaffSource({ options }: { options: StaffOptions }) {
+export function StaffSource({
+  options,
+  retry,
+}: {
+  options: StaffOptions | null | undefined
+  retry: () => void
+}) {
+  const t = useTranslations('backoffice')
+  if (options === undefined)
+    return <Paragraph role="status">{t('loading')}</Paragraph>
+  if (!options)
+    return (
+      <Alert type="error" role="alert">
+        <Paragraph>{t('options_error')}</Paragraph>
+        <Button type="button" purpose="secondary" onClick={retry}>
+          {t('retry')}
+        </Button>
+      </Alert>
+    )
+  return <SourceSelect options={options} />
+}
+
+function SourceSelect({ options }: { options: StaffOptions }) {
   const { sources, sourceKey } = options
   const t = useTranslations('backoffice')
   const id = useId()
