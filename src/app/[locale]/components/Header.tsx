@@ -8,7 +8,10 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import type { PropsWithChildren } from 'react'
 
-const Header = ({ children }: PropsWithChildren) => {
+const Header = ({
+  children,
+  className,
+}: PropsWithChildren<{ className?: string }>) => {
   const config = useConfig()
   const { isDarkMode } = useDarkMode()
   const t = useTranslations('current_organisation')
@@ -38,7 +41,7 @@ const Header = ({ children }: PropsWithChildren) => {
 
   return (
     <>
-      <PageHeader className={children ? 'staff-header' : undefined}>
+      <PageHeader className={className}>
         <div
           className={
             children

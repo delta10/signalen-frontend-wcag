@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
+import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEventListener } from 'usehooks-ts'
 import useDebounce from '@/hooks/useDebounce'
 import { IconChevronRight, IconSearch, IconX } from '@tabler/icons-react'
-import { Button, Link, LinkButton, Textbox } from '@/components'
+import { Button, ButtonGroup, Link, LinkButton, Textbox } from '@/components'
 import type { StaffSession } from '@/services/backoffice/session'
 import type { PaginatedPrivateSignalSerializerListList as SearchPage } from '@/services/client'
 
-export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
+export function StaffSearch({
+  api,
+  mobile,
+}: Pick<StaffSession, 'api'> & { mobile: boolean }) {
   const t = useTranslations('backoffice')
   const tButton = useTranslations('general.button')
   const [{ text, page }, setSearch] = useState({ text: '', page: 1 })
@@ -67,7 +71,7 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
   return (
     <form
       role="search"
-      className="staff-search relative flex min-w-0 flex-[1_1_12rem]"
+      className={clsx('flex min-w-0 flex-[1_1_12rem]', !mobile && 'relative')}
       onSubmit={(event) => {
         event.preventDefault()
         summary.current?.focus()
@@ -87,16 +91,26 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
         placeholder={t('search')}
         value={text}
         onChange={(event) => search(event.target.value)}
-        className="min-w-0 w-full !max-w-full"
+        className="m-0 !h-12 w-full min-w-0 !max-w-full placeholder:!not-italic"
         required
       />
-      <Button type="submit" purpose="primary" aria-label={t('submit_search')}>
-        <IconSearch aria-hidden />
-      </Button>
+      <Button
+        className="!size-12 flex-none"
+        type="submit"
+        purpose="primary"
+        iconOnly
+        iconStart={<IconSearch aria-hidden />}
+        label={t('submit_search')}
+      />
       <section
         hidden={!query || !open}
         aria-label={t('search')}
-        className="staff-results"
+        className={clsx(
+          'absolute inset-x-0 z-50 overflow-auto overscroll-contain border border-subtle bg-document px-3 py-2 shadow-bottom',
+          mobile
+            ? 'top-12 max-h-[calc(100%-3rem)]'
+            : 'top-full mt-1 max-h-[min(22rem,50dvh)]'
+        )}
       >
         <div className="flex items-center justify-between gap-1">
           <div
@@ -125,19 +139,22 @@ export function StaffSearch({ api }: Pick<StaffSession, 'api'>) {
         <ul hidden={!reports.length}>
           {reports.map(({ id, id_display, text }) => (
             <li key={id}>
-              <Link href={`/manage/incident/${id}`}>
+              <Link
+                href={`/manage/incident/${id}`}
+                className="flex items-center justify-between gap-4 border-t border-subtle py-2.5 [overflow-wrap:anywhere] hover:bg-hover"
+              >
                 <span className="line-clamp-2">
                   <strong>{id_display}</strong> – {text}
                 </span>
-                <IconChevronRight size={20} aria-hidden />
+                <IconChevronRight className="shrink-0" size={20} aria-hidden />
               </Link>
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap gap-2">
+        <ButtonGroup>
           {pageButton('previous', page - 1)}
           {pageButton('next', page + 1)}
-        </div>
+        </ButtonGroup>
       </section>
     </form>
   )
