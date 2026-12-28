@@ -10,9 +10,9 @@ The application reads `config.json` from the project root. Keep the file valid J
 
 ## Backoffice
 
-Serve the form and the backoffice on the same origin. The form reuses the backoffice `accessToken` after verification with `/signals/v1/private/me/`. For Keycloak, copy the public `oidc.authEndpoint`, `oidc.clientId` and `oidc.realm` settings from the backoffice and allow the localized incident paths as redirect URIs. The form checks SSO only when the backoffice set `oauthDomain` to `keycloak`.
+For Keycloak, copy `oidc.authEndpoint`, `oidc.clientId` and `oidc.realm` from the backoffice and allow the localized incident paths as redirect URIs.
 
-Match the backoffice menu with `featureFlags.showStandardTextAdminV1` (default `true`) and `featureFlags.showStandardTextAdminV2` (default `false`).
+Standaardteksten link defaults to V1. Set `featureFlags.showStandardTextAdminV2` to `true` for V2.
 
 ## Map Background
 

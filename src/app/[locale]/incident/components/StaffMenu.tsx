@@ -20,8 +20,7 @@ export function StaffMenu() {
   const t = useTranslations('backoffice')
   const mobile = useMediaQuery('(max-width: 69rem)')
   const { featureFlags } = useConfig()
-  const showV1 = featureFlags?.showStandardTextAdminV1 ?? true
-  const showV2 = featureFlags?.showStandardTextAdminV2
+  const textVersion = featureFlags?.showStandardTextAdminV2 ? 'v2' : 'v1'
   if (!session) return <Header />
 
   function logout() {
@@ -42,16 +41,9 @@ export function StaffMenu() {
           {t('report')}
         </NextLinkWrapper>
         <Link href="/manage/signalering">{t('monitoring')}</Link>
-        {session.canEditTexts && showV1 && (
-          <Link href="/manage/v1/standaardteksten">
+        {session.canEditTexts && (
+          <Link href={`/manage/${textVersion}/standaardteksten`}>
             {t('standard_texts')}
-            {showV2 && ' (v1)'}
-          </Link>
-        )}
-        {session.canEditTexts && showV2 && (
-          <Link href="/manage/v2/standaardteksten">
-            {t('standard_texts')}
-            {showV1 && ' (v2)'}
           </Link>
         )}
         {session.canAccessSettings && (
