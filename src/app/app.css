@@ -113,6 +113,12 @@
   align-items: flex-start;
 }
 
+.incident-map-categories
+  .utrecht-form-field__label--checkbox
+  > .utrecht-form-label--checkbox {
+  align-items: center;
+}
+
 .utrecht-form-field__label--checkbox
   > .utrecht-form-label--checkbox
   > .utrecht-checkbox {

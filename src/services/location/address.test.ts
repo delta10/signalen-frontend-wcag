@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axiosInstance } from '@/services/client/api-client'
+import { PdokAddressSuggestScope } from '@/types/config'
 import {
   getNearestHectometerPostByCoordinate,
+  getSuggestedAddresses,
   getSuggestedHectometerPosts,
   getSuggestedRoads,
 } from './address'
@@ -15,10 +17,27 @@ beforeEach(() => {
   >)
 })
 
+it('uses the app query field for address suggestions and preserves the BAG filters', async () => {
+  get.mockResolvedValue({ data: { response: { docs: [] } } })
+  await getSuggestedAddresses(
+    'Markt 1 & 2',
+    PdokAddressSuggestScope.Gemeente,
+    'Den Haag',
+    'https://api.pdok.nl/bzk/locatieserver'
+  )
+  const { searchParams } = new URL(get.mock.calls[0][0], 'https://example.test')
+  expect(searchParams.get('qf')).toBe('suggest')
+  expect(searchParams.get('q')).toBe('Markt 1 & 2')
+  expect(searchParams.getAll('fq')).toEqual([
+    'gemeentenaam:(Den Haag)',
+    'bron:BAG',
+    'type:adres',
+  ])
+})
+
 describe('PDOK hectometer requests', () => {
   it('requests street and road suggestions within the same configured rectangle', async () => {
     get.mockResolvedValue({ data: { response: { docs: [] } } })
-    const { PdokAddressSuggestScope } = await import('@/types/config')
     const signal = new AbortController().signal
     await getSuggestedRoads(
       'N270',

@@ -3,7 +3,7 @@
   place-items: center;
   inline-size: 44px;
   block-size: 44px;
-  padding: 8px;
+  padding: 6px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -12,21 +12,67 @@
 }
 
 .public-signal-marker:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--basis-focus-outline-color);
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--basis-focus-inverse-outline-color);
+}
+
+.public-signal-cluster {
+  min-inline-size: 44px;
+  inline-size: auto;
+  border: 3px solid var(--basis-color-default-bg-document);
+  border-radius: 2rem;
+  background-color: var(--utrecht-link-color);
+  color: var(--basis-color-default-bg-document);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 40%);
+  font: bold 1rem/1 var(--basis-text-font-family-default, sans-serif);
+}
+
+.public-signal-cluster:hover {
+  background-color: var(--utrecht-link-hover-color);
+}
+
+.public-signal-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-inline-size: 192px;
+  max-block-size: 148px;
+  overflow: auto;
+  padding: 4px;
+  border-radius: 1rem;
+  background-color: var(--basis-color-default-bg-document);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 40%);
 }
 
 .public-signal-popup {
   z-index: 3;
-  color: CanvasText;
-  font-family: var(--utrecht-document-font-family, sans-serif);
+  color: var(--basis-color-default-color-document, CanvasText);
+  font-family: var(--basis-text-font-family-default, sans-serif);
   font-size: 1rem;
   line-height: 1.5;
 }
 
 .public-signal-popup .maplibregl-popup-content {
-  background: Canvas;
+  background: var(--basis-color-default-bg-document, Canvas);
+  padding: 1rem;
   font: inherit;
+}
+
+.public-signal-popup[class*='popup-anchor-bottom'] .maplibregl-popup-tip {
+  border-top-color: var(--basis-color-default-bg-document, Canvas);
+}
+
+.public-signal-popup[class*='popup-anchor-top'] .maplibregl-popup-tip {
+  border-bottom-color: var(--basis-color-default-bg-document, Canvas);
+}
+
+.public-signal-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--basis-color-default-bg-document, Canvas);
+}
+
+.public-signal-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--basis-color-default-bg-document, Canvas);
 }
 
 .public-signal-close {

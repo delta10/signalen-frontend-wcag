@@ -1,6 +1,10 @@
 {
-  "light": {},
+  "light": {
+    "utrecht.map-marker.background-color": "{basis.color.default.color-document}"
+  },
   "dark": {
+    "basis.focus.outline-color": "#ffffff",
+    "basis.focus.inverse.outline-color": "#0b0c0c",
     "utrecht.accordion.button.background-color": "{basis.color.default.bg-document}",
     "utrecht.accordion.button.hover.background-color": "{basis.color.default.bg-document}",
     "utrecht.accordion.button.hover.color": "{basis.color.action-2.color-default}",
@@ -22,8 +26,24 @@
     "basis.color.accent-1.color-hover": "#d2dfff",
     "basis.color.accent-1.color-active": "#ecf1fc",
     "basis.color.negative.bg-default": "#3d2020",
+    "basis.color.negative.bg-hover": "#512727",
+    "basis.color.negative.bg-active": "#602e2e",
     "basis.color.negative.border-default": "#e27878",
     "basis.color.negative.color-default": "#ffb3b3",
-    "basis.color.negative.color-document": "#ffe5e5"
+    "basis.color.negative.color-hover": "#ffcece",
+    "basis.color.negative.color-active": "#ffe5e5",
+    "basis.color.negative.color-document": "#ffe5e5",
+    "basis.color.positive.bg-default": "#163727",
+    "basis.color.positive.bg-hover": "#1c442f",
+    "basis.color.positive.bg-active": "#215137",
+    "basis.color.positive.border-default": "#64ba86",
+    "basis.color.positive.color-default": "#96d8ae",
+    "basis.color.positive.color-hover": "#ace0c0",
+    "basis.color.positive.color-active": "#c3e9d1",
+    "basis.color.positive.color-document": "#e4f5ea",
+    "basis.color.warning.bg-default": "#402c17",
+    "basis.color.warning.border-default": "#e7994b",
+    "basis.color.warning.color-default": "#ffbc7a",
+    "basis.color.warning.color-document": "#ffeedd"
   }
 }

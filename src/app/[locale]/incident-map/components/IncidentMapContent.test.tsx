@@ -19,6 +19,7 @@ const { map, api, getAddress } = vi.hoisted(() => ({
     on: vi.fn(),
     off: vi.fn(),
     flyTo: vi.fn(),
+    getCanvas: () => document.querySelector('canvas'),
   },
   api: {
     v1PublicSignalsGeographyRetrieve: vi.fn(),
@@ -53,17 +54,25 @@ vi.mock('@/components/ui/Map', () => ({
   Map: ({
     children,
     onClick,
+    onMove,
   }: {
     children: React.ReactNode
     onClick: (event: { lngLat: { lat: number; lng: number } }) => void
-  }) => (
-    <div
-      data-testid="incident-map"
-      onClick={() => onClick({ lngLat: { lat: 51.51, lng: 4.83 } })}
-    >
-      {children}
-    </div>
-  ),
+    onMove: (event: { viewState: { zoom: number } }) => void
+  }) => {
+    map.flyTo.mockImplementation(({ zoom }) => {
+      if (zoom !== undefined) onMove({ viewState: { zoom } })
+    })
+    return (
+      <div
+        data-testid="incident-map"
+        onClick={() => onClick({ lngLat: { lat: 51.51, lng: 4.83 } })}
+      >
+        <canvas tabIndex={0} />
+        {children}
+      </div>
+    )
+  },
 }))
 vi.mock('@/components/ui/MapAttribution', () => ({
   MapAttribution: () => null,
@@ -121,9 +130,14 @@ const category = (
   _links: { 'sia:icon': { href: `/${slug}.svg` } },
   sub_categories: [{ name: sub, slug: sub }],
 })
-const report = (name: string, slug: string, parent: string) => ({
+const report = (
+  name: string,
+  slug: string,
+  parent: string,
+  longitude = 4.838730985
+) => ({
   type: 'Feature',
-  geometry: { type: 'Point', coordinates: [4.838730985, 51.517607625] },
+  geometry: { type: 'Point', coordinates: [longitude, 51.517607625] },
   properties: {
     category: { name, slug, parent: { slug: parent } },
     created_at: '2026-10-20T12:09:16.491757+00:00',
@@ -151,7 +165,7 @@ beforeEach(() => {
     response({
       features: [
         report('Openbare verlichting', 'verlichting', 'wegen'),
-        report('Afval op straat', 'zwerfafval', 'afval'),
+        report('Afval op straat', 'zwerfafval', 'afval', 4.849),
       ],
     })
   )
@@ -180,6 +194,50 @@ const renderMap = () =>
       </ConfigProvider>
     </NextIntlClientProvider>
   )
+
+it('recounts clusters after filtering and exposes co-located reports separately when zoomed in', async () => {
+  api.v1PublicSignalsGeographyRetrieve.mockReturnValue(
+    response({
+      features: [
+        report('Openbare verlichting', 'verlichting', 'wegen'),
+        report('Afval op straat', 'zwerfafval', 'afval'),
+        report('Lamp kapot', 'verlichting', 'wegen', 4.839),
+      ],
+    })
+  )
+  renderMap()
+  expect(
+    await screen.findByRole('button', { name: 'Inzoomen op 3 meldingen' })
+  ).toHaveTextContent('3')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Wegen' }))
+  expect(
+    screen.getByRole('button', { name: 'Inzoomen op 2 meldingen' })
+  ).toBeVisible()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Wegen' }))
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Inzoomen op 3 meldingen' })
+  )
+  expect(map.flyTo).toHaveBeenCalledTimes(1)
+  expect(map.flyTo.mock.calls[0][0].zoom).toBeGreaterThan(12)
+  expect(map.getCanvas()).toHaveFocus()
+  expect(getAddress).not.toHaveBeenCalled()
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Inzoomen op 2 meldingen' })
+  )
+  expect(map.flyTo).toHaveBeenLastCalledWith({
+    center: [expect.closeTo(4.83873), expect.closeTo(51.51761)],
+    zoom: 18,
+  })
+  expect(screen.queryByRole('button', { name: /Inzoomen op/ })).toBeNull()
+  expect(
+    screen.getAllByRole('button', { name: /Bestaande melding/ })
+  ).toHaveLength(3)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Bestaande melding: Afval op straat' })
+  )
+  expect(await screen.findByText('Hectometerpaal N639-11.9')).toBeVisible()
+})
 
 it('keeps category filters on the incident map while using the shared reports and markers', async () => {
   renderMap()
@@ -306,6 +364,9 @@ it('opens the report popup on mobile and keeps the filters available', async () 
 
   fireEvent.click(screen.getByRole('button', { name: 'Toon Filters' }))
   const filters = await screen.findByRole('dialog', { name: 'Filters' })
+  const toggle = within(filters).getByRole('button', { name: 'Filters' })
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
   expect(within(filters).getByRole('checkbox', { name: 'Wegen' })).toBeVisible()
 })
 

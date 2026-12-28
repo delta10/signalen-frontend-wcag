@@ -35,6 +35,7 @@ const LocaleLayout = ({
       className={`${font.variable} organization-theme organization-theme--media-query`}
     >
       <head>
+        <link rel="icon" href={config.base.favicon_url || '/favicon.ico'} />
         {googleFontStylesheetUrl ? (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />

@@ -4,6 +4,7 @@ import { ParentCategory } from '@/types/category'
 import { IconChevronDown } from '@tabler/icons-react'
 import { CategoryLabelWithIcon } from '@/app/[locale]/incident-map/components/CategoryLabelWithIcon'
 import { clsx } from 'clsx'
+import { useTranslations } from 'next-intl'
 
 type NestedCategoryCheckboxListProps = {
   categories: ParentCategory[]
@@ -32,6 +33,7 @@ const NestedCheckboxList = ({
   mobile = false,
 }: NestedCategoryCheckboxListProps) => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const t = useTranslations('incident_map')
 
   /**
    * Toggles the expanded/collapsed state of a category group by its slug.
@@ -123,35 +125,39 @@ const NestedCheckboxList = ({
   }
 
   return (
-    <div>
+    <div className="incident-map-categories divide-y divide-[var(--basis-color-default-border-subtle)]">
       {categories.map((category: ParentCategory) => {
-        const isExpanded = expanded[category.slug]
+        const isExpanded = expanded[category.slug] ?? false
 
         return (
-          <div key={category.slug} className="mb-3">
+          <div key={category.slug} className="py-4 first:pt-0">
             <div
               className={clsx(
-                'flex items-start gap-1',
+                'flex items-center gap-3 min-h-11',
                 mobile ? 'text-lg' : ''
               )}
             >
               <FormFieldCheckbox
                 checked={isParentCategorySelected(category)}
                 indeterminate={isParentCategoryIndeterminate(category)}
-                label={CategoryLabelWithIcon(category)}
+                label={<CategoryLabelWithIcon category={category} />}
                 onChange={() => toggleParentCategory(category)}
               />
 
               {category.configuration?.show_children_in_filter &&
-                category.sub_categories?.length && (
+                Boolean(category.sub_categories?.length) && (
                   <button
-                    className="flex-1 flex justify-end items-start p-1 text-gray-600 hover:text-black"
-                    style={{ alignSelf: 'flex-start' }}
+                    className="flex-1 flex justify-end items-center min-h-11 p-2 text-[var(--utrecht-link-color)] hover:text-[var(--utrecht-link-hover-color)]"
                     onClick={() => toggleExpand(category.slug)}
                     type="button"
                     aria-expanded={isExpanded}
-                    aria-controls={`subcat-group-${category.slug}`}
-                    aria-label={`Subcategorieën ${isExpanded ? 'inklappen' : 'uitklappen'} voor ${category.name} `}
+                    aria-controls={
+                      isExpanded ? `subcat-group-${category.slug}` : undefined
+                    }
+                    aria-label={t(
+                      isExpanded ? 'collapse_category' : 'expand_category',
+                      { category: category.name }
+                    )}
                   >
                     <Icon
                       className={`transition-transform w-5 h-5 max-w-5 max-h-5 duration-300 ${isExpanded ? 'rotate-180' : 'rotate-0'}`}
@@ -163,7 +169,7 @@ const NestedCheckboxList = ({
             </div>
 
             {isExpanded && (
-              <div className="ml-6">
+              <div id={`subcat-group-${category.slug}`} className="ml-8">
                 {category.configuration?.show_children_in_filter &&
                   category.sub_categories?.length &&
                   category.sub_categories.map((subCategory) => {
@@ -171,7 +177,7 @@ const NestedCheckboxList = ({
                       <div
                         key={subCategory.slug}
                         className={clsx(
-                          'flex items-center mt-1 gap-2',
+                          'flex items-center mt-3 gap-3',
                           mobile ? 'text-lg' : ''
                         )}
                       >
@@ -179,7 +185,9 @@ const NestedCheckboxList = ({
                           checked={selectedSubCategories?.includes(
                             subCategory.slug
                           )}
-                          label={CategoryLabelWithIcon(subCategory)}
+                          label={
+                            <CategoryLabelWithIcon category={subCategory} />
+                          }
                           onChange={() => toggleSubCategory(subCategory.slug)}
                         />
                       </div>

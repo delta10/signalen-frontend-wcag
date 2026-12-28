@@ -55,7 +55,6 @@
     "utrecht.textbox.font-family": "{basis.text.font-family.default}",
     "utrecht.heading-1.font-size": "{basis.text.font-size.3xl}",
     "utrecht.heading-2.font-size": "1.5rem",
-    "utrecht.map-marker.background-color": "#000000",
     "utrecht.alert.background-color": "{basis.color.info.bg-default}",
     "utrecht.alert.border-color": "transparent",
     "utrecht.alert.border-inline-start-width": "0px",
@@ -119,13 +118,14 @@
     "nl.button.subtle.hover.background-color": "{basis.color.default.bg-subtle}"
   },
   "dark": {
-    "basis.color.action-1.color-default": "hsl(211 60% 60%)",
+    "basis.color.action-1.color-default": "hsl(211 60% 70%)",
     "basis.color.action-1.color-hover": "hsl(211 60% 80%)",
     "basis.color.action-1.color-active": "hsl(211 60% 80%)",
     "basis.color.action-1-inverse.bg-default": "hsl(211 60% 80%)",
     "basis.color.action-1-inverse.bg-hover": "hsl(211 60% 60%)",
     "basis.color.action-1-inverse.bg-active": "hsl(211 60% 60%)",
     "basis.color.action-1-inverse.color-default": "hsl(0 0% 15%)",
+    "basis.color.selected-inverse.color-default": "{basis.color.default.bg-document}",
     "basis.color.default.bg-document": "hsl(0 0% 15%)",
     "basis.color.default.bg-subtle": "hsl(0 0% 20%)",
     "basis.color.default.color-document": "hsl(0 0% 95%)",

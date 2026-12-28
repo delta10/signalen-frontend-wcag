@@ -3,7 +3,7 @@
   "frontendUrl": "http://localhost:3000",
   "pdokUrlApi": "https://api.pdok.nl/bzk/locatieserver/",
   "mapStyle": "https://tiles.delta10.cloud/styles/signalen/style.json",
-  "mapStyleDarkMode": "https://tiles.delta10.cloud/styles/signalen/style.json",
+  "mapStyleDarkMode": "/assets/signalen-dark.json",
   "aerialPhotoMap": {
     "enabled": true,
     "tiles": [
@@ -15,9 +15,6 @@
     "minZoom": 0,
     "maxZoom": 21
   },
-  "maptilerApiKey": "x0IfDO01xuLQQKYlSzuz",
-  "maptilerMap": "https://api.maptiler.com/maps/nl-cartiqo-topo",
-  "maptilerMapDarkMode": "https://api.maptiler.com/maps/streets-v2-dark",
   "restrictSelectionArea": false,
   "base": {
     "municipality": "utrecht",
@@ -30,7 +27,7 @@
       "organization": "Utrecht"
     },
     "municipality_display_name": "Utrecht",
-    "assets_url": "https://meldingen.demo.meierijstad.delta10.cloud",
+    "favicon_url": "/favicon.ico",
     "supportedLanguages": [
       {
         "label": "Schakel over naar het Nederlands",
@@ -42,7 +39,7 @@
     "header": {
       "logo": {
         "alt": "Gemeente Utrecht logo, naar de homepagina",
-        "url": "utrecht-logo.svg",
+        "url": "/assets/utrecht-logo.svg",
         "width": 154,
         "height": 80
       }

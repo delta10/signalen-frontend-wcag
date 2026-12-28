@@ -241,7 +241,6 @@ const MapDialogMobileContent = ({
             >
               {(featureList as ExtendedFeature[]).map((feature) => (
                 <FeatureListItem
-                  configUrl={config?.base.assets_url}
                   feature={feature}
                   key={feature.id}
                   field={field}

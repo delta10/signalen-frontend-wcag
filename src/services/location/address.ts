@@ -118,7 +118,7 @@ export const getSuggestedAddresses = async (
     const field = pdokAddressSuggestFields[scope]
     const encodedOrganization = encodeURIComponent(organization)
     const encodedSearchQuery = encodeURIComponent(searchQuery)
-    const path = `/search/v3_1/suggest?fq=${field}:(${encodedOrganization})&fl=id,weergavenaam,straatnaam,huis_nlt,postcode,woonplaatsnaam,centroide_ll&fq=bron:BAG&fq=type:adres&q=${encodedSearchQuery}`
+    const path = `/search/v3_1/suggest?qf=suggest&fq=${field}:(${encodedOrganization})&fl=id,weergavenaam,straatnaam,huis_nlt,postcode,woonplaatsnaam,centroide_ll&fq=bron:BAG&fq=type:adres&q=${encodedSearchQuery}`
     const response: AxiosResponse<SuggestResponse<AddressSuggestDoc>> =
       await axios.get(path, { signal })
 

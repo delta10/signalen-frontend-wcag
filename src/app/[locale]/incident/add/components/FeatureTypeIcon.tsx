@@ -1,7 +1,6 @@
 import NextImage from 'next/image'
 import React from 'react'
 import { Icon } from '@/components'
-import { useConfig } from '@/contexts/ConfigContext'
 
 interface FeatureIconProps {
   isSelected?: boolean
@@ -14,8 +13,6 @@ export const FeatureTypeIcon: React.FC<FeatureIconProps> = ({
   isFocused = false,
   iconUrl,
 }) => {
-  const config = useConfig()
-
   if (isSelected) {
     return (
       <Icon>
@@ -39,23 +36,6 @@ export const FeatureTypeIcon: React.FC<FeatureIconProps> = ({
     )
   }
 
-  if (!iconUrl) {
-    return (
-      <Icon>
-        <NextImage
-          unoptimized
-          width={28}
-          height={28}
-          className="w-full h-auto"
-          src={
-            config.base.assets_url + '/assets/images/feature-default-marker.svg'
-          }
-          alt="Feature marker"
-        />
-      </Icon>
-    )
-  }
-
   return (
     <Icon>
       <NextImage
@@ -63,7 +43,7 @@ export const FeatureTypeIcon: React.FC<FeatureIconProps> = ({
         width={28}
         height={28}
         className="w-full h-auto"
-        src={iconUrl}
+        src={iconUrl || '/assets/images/feature-default-marker.svg'}
         alt="Feature marker"
       />
     </Icon>
