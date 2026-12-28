@@ -3,7 +3,7 @@
   "frontendUrl": "http://localhost:3000",
   "pdokUrlApi": "https://api.pdok.nl/bzk/locatieserver/",
   "mapStyle": "https://tiles.delta10.cloud/styles/signalen/style.json",
-  "mapStyleDarkMode": "/assets/signalen-dark.json",
+  "mapStyleDarkMode": "https://tiles.delta10.cloud/styles/signalen-dark/style.json",
   "aerialPhotoMap": {
     "enabled": true,
     "tiles": [

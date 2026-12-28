@@ -225,7 +225,7 @@ export const getMapStyleUrl = (
   }
 
   return isDarkMode
-    ? '/assets/signalen-dark.json'
+    ? 'https://tiles.delta10.cloud/styles/signalen-dark/style.json'
     : 'https://tiles.delta10.cloud/styles/signalen/style.json'
 }
 

@@ -10,7 +10,7 @@ The application reads `config.json` from the project root. Keep the file valid J
 
 ## Map Background
 
-The default maps use Delta10's Signalen tiles without an API key. Light mode uses the hosted vector style. Dark mode uses the local MapLibre style at `/assets/signalen-dark.json`, which reverses the brightness of Delta10's raster tiles. Aerial photos and custom layers retain their original colors.
+The default maps use Delta10's hosted Signalen and Signalen Dark styles without an API key.
 
 - `mapStyle` sets the MapLibre style URL for light mode and takes precedence over `maptilerMap`.
 - `mapStyleDarkMode` sets the dark style URL. If omitted, a configured `mapStyle` also applies in dark mode. Both settings accept a full URL or a path starting with `/`.

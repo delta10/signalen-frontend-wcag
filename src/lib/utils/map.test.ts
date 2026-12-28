@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import darkStyle from '../../../public/assets/signalen-dark.json'
 import { getMapStyleUrl } from './map'
 
 describe('getMapStyleUrl', () => {
@@ -7,9 +6,8 @@ describe('getMapStyleUrl', () => {
     expect(getMapStyleUrl({}, false)).toBe(
       'https://tiles.delta10.cloud/styles/signalen/style.json'
     )
-    expect(getMapStyleUrl({}, true)).toBe('/assets/signalen-dark.json')
-    expect(darkStyle.sources.signalen.url).toBe(
-      'https://tiles.delta10.cloud/styles/signalen.json'
+    expect(getMapStyleUrl({}, true)).toBe(
+      'https://tiles.delta10.cloud/styles/signalen-dark/style.json'
     )
   })
 
