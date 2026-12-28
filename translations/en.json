@@ -2,6 +2,53 @@
   "homepage": {
     "welcome": "1. Describe your report"
   },
+  "backoffice": {
+    "title": "Reports",
+    "menu": "Menu",
+    "navigation": "Staff",
+    "overview": "Overview",
+    "report": "Report",
+    "monitoring": "Monitoring",
+    "logout": "Log out",
+    "loading": "Loading staff details…",
+    "retry": "Try again",
+    "discard": "Discard report and start again",
+    "session_error": "Your staff session is unavailable. Sign in again via the overview and retry.",
+    "options_error": "The categories and sources could not be loaded.",
+    "category": "Subcategory",
+    "source": "Source",
+    "priority": "Priority",
+    "type": "Type",
+    "choose_category": "Search for a subcategory",
+    "choose_source": "Select a source",
+    "priorities": {
+      "high": "High",
+      "normal": "Normal",
+      "low": "Low"
+    },
+    "types": {
+      "SIG": "Report",
+      "REQ": "Request",
+      "QUE": "Question",
+      "COM": "Complaint",
+      "MAI": "Projects"
+    },
+    "source_question": "How was the report received?",
+    "urgency_question": "How urgent is it?",
+    "source_required": "Choose a source from the list.",
+    "category_required": "Choose a subcategory from the list.",
+    "no_categories": "No subcategories found.",
+    "search": "Search reports",
+    "submit_search": "Search",
+    "no_results": "No reports found.",
+    "search_results": "{count, plural, one {# report found} other {# reports found}} · Page {page}",
+    "previous_results": "Previous results",
+    "next_results": "Next results",
+    "search_error": "Search failed. Please try again.",
+    "search_loading": "Searching…",
+    "standard_texts": "Standard texts",
+    "settings": "Settings"
+  },
   "describe_report": {
     "heading": "Describe your report",
     "form": {

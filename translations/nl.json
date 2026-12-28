@@ -2,6 +2,53 @@
   "homepage": {
     "welcome": "1. Beschrijf uw melding"
   },
+  "backoffice": {
+    "title": "Meldingen",
+    "menu": "Menu",
+    "navigation": "Medewerkers",
+    "overview": "Overzicht",
+    "report": "Melden",
+    "monitoring": "Signalering",
+    "logout": "Uitloggen",
+    "loading": "Medewerkersgegevens laden…",
+    "retry": "Opnieuw proberen",
+    "discard": "Melding wissen en opnieuw beginnen",
+    "session_error": "Uw medewerkerssessie is niet beschikbaar. Log opnieuw in via het overzicht en probeer het opnieuw.",
+    "options_error": "De categorieën en bronnen konden niet worden geladen.",
+    "category": "Subcategorie",
+    "source": "Bron",
+    "priority": "Prioriteit",
+    "type": "Type",
+    "choose_category": "Zoek op subcategorie",
+    "choose_source": "Vul bron in",
+    "priorities": {
+      "high": "Hoog",
+      "normal": "Normaal",
+      "low": "Laag"
+    },
+    "types": {
+      "SIG": "Melding",
+      "REQ": "Aanvraag",
+      "QUE": "Vraag",
+      "COM": "Klacht",
+      "MAI": "Projecten"
+    },
+    "source_question": "Hoe komt de melding binnen?",
+    "urgency_question": "Wat is de urgentie?",
+    "source_required": "Kies een bron uit de lijst.",
+    "category_required": "Kies een subcategorie uit de lijst.",
+    "no_categories": "Geen subcategorieën gevonden.",
+    "search": "Zoek meldingen",
+    "submit_search": "Zoeken",
+    "no_results": "Geen meldingen gevonden.",
+    "search_results": "{count, plural, one {# melding gevonden} other {# meldingen gevonden}} · Pagina {page}",
+    "previous_results": "Vorige resultaten",
+    "next_results": "Volgende resultaten",
+    "search_error": "Zoeken is niet gelukt. Probeer het opnieuw.",
+    "search_loading": "Zoeken…",
+    "standard_texts": "Standaard teksten",
+    "settings": "Instellingen"
+  },
   "describe_report": {
     "heading": "Beschrijf uw melding",
     "form": {

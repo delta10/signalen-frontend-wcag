@@ -19,7 +19,12 @@ const config: Config = {
       textColor: {
         primary: 'var(--basis-color-action-1-color-default)',
       },
+      borderColor: {
+        subtle: 'var(--basis-color-default-border-subtle)',
+      },
       backgroundColor: {
+        document: 'var(--basis-color-default-bg-document)',
+        hover: 'var(--basis-color-default-bg-hover)',
         base: 'var(--basis-color-default-bg-default)',
         primary: 'var(--basis-color-action-1-color-default)',
       },

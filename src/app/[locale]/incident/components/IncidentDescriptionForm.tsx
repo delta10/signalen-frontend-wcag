@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/upload/FileUpload'
 
 import {
+  Paragraph,
+  SpotlightSection,
   Fieldset,
   FieldsetLegend,
   FormFieldDescription,
@@ -28,9 +30,10 @@ import { getAttachments } from '@/lib/utils/attachments'
 import { clsx } from 'clsx'
 import useDebounce from '@/hooks/useDebounce'
 import { useConfig } from '@/contexts/ConfigContext'
-import { Paragraph } from '@utrecht/component-library-react'
-import { SpotlightSection } from '@/components'
 import { RenderMarkdown } from '@/components/ui/RenderMarkdown'
+
+import { useStaffFields } from './useStaffFields'
+import { StaffFields, StaffSource } from './StaffFields'
 
 const MAX_DESCRIPTION_LENGTH = 1000
 
@@ -39,6 +42,7 @@ export const IncidentDescriptionForm = () => {
   const tReport = useTranslations('describe_report')
   const tGeneral = useTranslations('general')
   const { updateForm, formState } = useFormStore()
+  const staff = useStaffFields(formState)
   const router = useRouter()
   const pathname = usePathname()
   const step = getCurrentStep(pathname)
@@ -52,6 +56,7 @@ export const IncidentDescriptionForm = () => {
   }, [router])
 
   const incidentDescriptionFormSchema = z.object({
+    staff: staff?.schema ?? z.undefined(),
     description: z.string().trim().min(1, t('errors.textarea_required')),
     files: z
       .array(z.instanceof(File))
@@ -73,19 +78,24 @@ export const IncidentDescriptionForm = () => {
   const form = useForm<z.infer<typeof incidentDescriptionFormSchema>>({
     resolver: zodResolver(incidentDescriptionFormSchema),
     defaultValues: {
+      staff: staff?.defaultValues,
       description: formState.description,
       files: getAttachments(formState.attachments),
     },
   })
-  const { register } = form
+  const { register, getFieldState, setValue } = form
 
   const description = useWatch({ control: form.control, name: 'description' })
   const debouncedDescription = useDebounce(description, 100)
+  const staffCategories = staff?.options?.categories
+  const skipPrediction = staff?.skipPrediction
 
   useEffect(() => {
-    if (!debouncedDescription) {
+    if (!debouncedDescription || skipPrediction) {
       return
     }
+    const manualCategory = () => getFieldState('staff.category').isDirty
+    if (staffCategories && manualCategory()) return
 
     let cancelled = false
 
@@ -96,6 +106,14 @@ export const IncidentDescriptionForm = () => {
       )
 
       if (cancelled) return
+
+      if (staffCategories) {
+        const prediction = `${main}/${sub}`
+        if (!manualCategory() && staffCategories.has(prediction)) {
+          setValue('staff.category', prediction, { shouldValidate: true })
+        }
+        return
+      }
 
       updateForm({
         ...useFormStore.getState().formState,
@@ -108,9 +126,20 @@ export const IncidentDescriptionForm = () => {
     return () => {
       cancelled = true
     }
-  }, [debouncedDescription, config.baseUrlApi, updateForm])
+  }, [
+    debouncedDescription,
+    config.baseUrlApi,
+    updateForm,
+    staffCategories,
+    skipPrediction,
+    getFieldState,
+    setValue,
+  ])
 
   const onSubmit = (values: z.infer<typeof incidentDescriptionFormSchema>) => {
+    const staffUpdates = staff?.getUpdates(values.staff)
+    if (staff && !staffUpdates) return
+
     updateForm({
       ...formState,
       description: values.description,
@@ -120,6 +149,7 @@ export const IncidentDescriptionForm = () => {
           ? []
           : formState.selectedFeatures,
       last_completed_step: Math.max(formState.last_completed_step, step),
+      ...staffUpdates,
     })
 
     const nextStep = getNextStepPath(step)
@@ -130,13 +160,13 @@ export const IncidentDescriptionForm = () => {
 
   const invalidFiles = !!form.formState.errors.files?.message
 
-  // @ts-ignore
   return (
     <FormProvider {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-8 items-start"
       >
+        {staff && <StaffSource options={staff.options} retry={staff.retry} />}
         <div>
           <FormFieldTextarea
             rows={5}
@@ -155,6 +185,7 @@ export const IncidentDescriptionForm = () => {
             })}
           </Paragraph>
         </div>
+        {staffCategories && <StaffFields categories={staffCategories} />}
         <Fieldset
           invalid={invalidFiles}
           aria-describedby={clsx(descriptionId, {
@@ -162,7 +193,7 @@ export const IncidentDescriptionForm = () => {
           })}
         >
           <FieldsetLegend>
-            {`${t('describe_textarea_heading')} (${tGeneral('form.not_required_short')})`}
+            {`${t(staff ? 'describe_upload_heading' : 'describe_textarea_heading')} (${tGeneral('form.not_required_short')})`}
           </FieldsetLegend>
           <FormFieldDescription id={descriptionId}>
             {t('describe_upload_description')}
@@ -178,7 +209,7 @@ export const IncidentDescriptionForm = () => {
           <FileUpload {...register('files', { required: false })} />
         </Fieldset>
 
-        <IncidentFormFooter />
+        <IncidentFormFooter blockNext={!!staff && !staff.options} />
         {footerHelpText.trim() && (
           <SpotlightSection type="info" className="w-full">
             <RenderMarkdown text={footerHelpText} />

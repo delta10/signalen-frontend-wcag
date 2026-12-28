@@ -6,8 +6,12 @@ import { useConfig } from '@/contexts/ConfigContext'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
+import type { PropsWithChildren } from 'react'
 
-const Header = () => {
+const Header = ({
+  children,
+  className,
+}: PropsWithChildren<{ className?: string }>) => {
   const config = useConfig()
   const { isDarkMode } = useDarkMode()
   const t = useTranslations('current_organisation')
@@ -37,10 +41,17 @@ const Header = () => {
 
   return (
     <>
-      <PageHeader>
-        <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
+      <PageHeader className={className}>
+        <div
+          className={
+            children
+              ? 'flex flex-wrap items-center gap-x-4'
+              : 'flex flex-col md:flex-row gap-4 md:items-center justify-between'
+          }
+        >
           {homepageHref ? (
             <Link
+              className={children ? 'leading-[0]' : undefined}
               boxContent
               href={homepageHref}
               aria-labelledby="logo-link-label"
@@ -55,6 +66,7 @@ const Header = () => {
           ) : (
             logoElement
           )}
+          {children}
           {config && config.base.supportedLanguages.length > 1 && (
             <LanguageSwitch />
           )}

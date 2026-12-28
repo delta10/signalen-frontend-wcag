@@ -8,6 +8,12 @@ The application reads `config.json` from the project root. Keep the file valid J
 - `pdokUrlApi`: Base URL for the PDOK location server.
 - `frontendUrl`: Public URL of this frontend.
 
+## Backoffice
+
+For Keycloak, copy `oidc.authEndpoint`, `oidc.clientId` and `oidc.realm` from the backoffice and allow the localized incident paths as redirect URIs.
+
+Standaardteksten link defaults to V1. Set `featureFlags.showStandardTextAdminV2` to `true` for V2.
+
 ## Map Background
 
 - `mapStyle`: Optional full MapLibre style URL for light mode. When set, this takes precedence over `maptilerMap`.

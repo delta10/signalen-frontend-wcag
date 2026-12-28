@@ -1,0 +1,86 @@
+'use client'
+
+import {
+  createContext,
+  PropsWithChildren,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useEventListener } from 'usehooks-ts'
+import { Alert, Button, Link, LinkButton } from '@/components'
+import { useConfig } from '@/contexts/ConfigContext'
+import { getStaffSession, StaffSession } from '@/services/backoffice/session'
+import { useFormStore } from '@/store/form_store'
+import { pathToStep, redirect, usePathname } from '@/routing/navigation'
+import { FormStep } from '@/types/form'
+import Loading from '../loading'
+
+const StaffContext = createContext<StaffSession | null>(null)
+export const useStaff = () => useContext(StaffContext)
+
+export function StaffProvider({ children }: PropsWithChildren) {
+  const config = useConfig()
+  const t = useTranslations('backoffice')
+  const [session, setSession] = useState<StaffSession | null | 'error'>()
+  const { staff, last_completed_step: completed } = useFormStore(
+    (s) => s.formState
+  )
+  const step = pathToStep[usePathname()]
+  const locale = useLocale()
+
+  useEffect(() => {
+    let cancelled = false
+    getStaffSession(config)
+      .catch(() => 'error' as const)
+      .then((result) => {
+        if (!cancelled) setSession(result)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [config])
+
+  useEventListener('storage', ({ key }) => {
+    if (!key || key === 'accessToken' || key === 'oauthDomain')
+      window.location.reload()
+  })
+
+  if (session === undefined) return <Loading />
+  if (session === 'error' || (staff && staff.userId !== session?.userId)) {
+    return (
+      <main className="max-w-3xl mx-auto p-4 flex flex-col gap-4 items-start">
+        <Alert type="error" role="alert">
+          {t('session_error')}
+        </Alert>
+        <Link href="/manage/incidents">{t('overview')}</Link>
+        <Button purpose="secondary" onClick={() => window.location.reload()}>
+          {t('retry')}
+        </Button>
+        <LinkButton
+          onClick={() => {
+            useFormStore.getState().resetForm()
+            window.location.replace('/')
+          }}
+        >
+          {t('discard')}
+        </LinkButton>
+      </main>
+    )
+  }
+  const submitted = step === FormStep.STEP_4_SUMMARY && completed === step
+  // An existing public draft needs staff fields before continuing. A category
+  // change also invalidates the answers from the previous category.
+  if (
+    session &&
+    step >= FormStep.STEP_2_ADD &&
+    step <= FormStep.STEP_4_SUMMARY &&
+    (step > completed + 1 || (!staff && !submitted))
+  ) {
+    redirect({ href: '/incident', locale })
+  }
+  return (
+    <StaffContext.Provider value={session}>{children}</StaffContext.Provider>
+  )
+}

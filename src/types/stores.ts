@@ -1,7 +1,16 @@
+import type { PriorityEnum } from '@/services/client'
+import type { reportTypes } from '@/services/backoffice/options'
 import { Address, FormStep } from '@/types/form'
 import { ExtendedFeature } from '@/types/map'
 
 type FormStoreState = {
+  staff?: {
+    userId: number
+    categoryLabel: string
+    source: string
+    priority: PriorityEnum
+    type: (typeof reportTypes)[number]
+  }
   description: string
   last_completed_step: FormStep
   main_category: string
