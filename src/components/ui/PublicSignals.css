@@ -3,12 +3,17 @@
   place-items: center;
   inline-size: 44px;
   block-size: 44px;
-  padding: 6px;
+  padding: 3px;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--utrecht-link-color, #004699);
   cursor: pointer;
+}
+
+.public-signal-marker > :is(img, svg) {
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 .public-signal-marker:focus-visible {
@@ -20,6 +25,7 @@
 .public-signal-cluster {
   min-inline-size: 44px;
   inline-size: auto;
+  padding: 6px;
   border: 3px solid var(--basis-color-default-bg-document);
   border-radius: 2rem;
   background-color: var(--utrecht-link-color);
