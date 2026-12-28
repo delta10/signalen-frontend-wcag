@@ -76,7 +76,7 @@ Logo settings are configured at `base.header.logo`.
 - `width`: Optional logo width in pixels.
 - `height`: Optional logo height in pixels.
 
-For older configurations, relative logo names still resolve under `/assets/`. The bundled fallback marker loads from `/assets/images/` and no longer requires `base.assets_url`.
+Both logo URLs are used as configured. Include the `/assets/` prefix for files in `public/assets/`. The bundled fallback marker loads from `/assets/images/` and no longer requires `base.assets_url`.
 
 ## Address Search
 

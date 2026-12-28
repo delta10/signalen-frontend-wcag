@@ -2,10 +2,6 @@ import { Link } from '@/components'
 import { useConfig } from '@/contexts/ConfigContext'
 import { useTranslations } from 'next-intl'
 
-// Older configurations used file names relative to public/assets.
-const logoUrl = (url: string) =>
-  /^(?:https?:)?\//i.test(url) ? url : `/assets/${url}`
-
 export const OrganizationLogo = () => {
   const { base } = useConfig()
   const { logo } = base.header
@@ -19,11 +15,11 @@ export const OrganizationLogo = () => {
       {logo.dark_mode_url && (
         <source
           media="(prefers-color-scheme: dark)"
-          srcSet={logoUrl(logo.dark_mode_url)}
+          srcSet={logo.dark_mode_url}
         />
       )}
       <img
-        src={logoUrl(logo.url)}
+        src={logo.url}
         alt={logo.alt || t('default_logo_label', { organization })}
         width={logo.width}
         height={logo.height}
