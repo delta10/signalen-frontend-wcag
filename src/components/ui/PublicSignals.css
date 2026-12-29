@@ -7,7 +7,6 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--utrecht-link-color, #004699);
   cursor: pointer;
 }
 
@@ -28,14 +27,15 @@
   padding: 6px;
   border: 3px solid var(--basis-color-default-bg-document);
   border-radius: 2rem;
-  background-color: var(--utrecht-link-color);
-  color: var(--basis-color-default-bg-document);
+  background-color: var(--basis-color-action-1-inverse-bg-default);
+  color: var(--basis-color-action-1-inverse-color-default);
   box-shadow: 0 1px 5px rgb(0 0 0 / 40%);
   font: bold 1rem/1 var(--basis-text-font-family-default, sans-serif);
 }
 
 .public-signal-cluster:hover {
-  background-color: var(--utrecht-link-hover-color);
+  background-color: var(--basis-color-action-1-inverse-bg-hover);
+  color: var(--basis-color-action-1-inverse-color-hover);
 }
 
 .public-signal-group {

@@ -96,24 +96,6 @@ vi.mock('@/routing/navigation', () => ({
     <a {...props} />
   ),
 }))
-vi.mock('next/image', () => ({
-  default: ({
-    src,
-    alt,
-    width,
-    height,
-    className,
-  }: React.ImgHTMLAttributes<HTMLImageElement>) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      width={width}
-      height={height}
-      className={className}
-    />
-  ),
-}))
 
 const response = <T,>(value: T) =>
   Object.assign(Promise.resolve(value), { cancel: vi.fn() })

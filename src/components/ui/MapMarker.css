@@ -1,5 +1,4 @@
-.map-pin {
-  flex-shrink: 0;
+.maplibregl-marker .map-pin {
   color: var(--utrecht-map-marker-background-color, CanvasText);
   stroke: var(--basis-color-default-bg-document, Canvas);
   stroke-width: 2.5;

@@ -1,5 +1,4 @@
 import NextImage from 'next/image'
-import React from 'react'
 import { Icon } from '@/components'
 
 interface FeatureIconProps {
@@ -8,43 +7,28 @@ interface FeatureIconProps {
   iconUrl?: string
 }
 
-export const FeatureTypeIcon: React.FC<FeatureIconProps> = ({
+export const FeatureTypeIcon = ({
   isSelected = false,
   isFocused = false,
   iconUrl,
-}) => {
-  if (isSelected) {
-    return (
-      <Icon>
-        <NextImage
-          unoptimized
-          width={28}
-          height={28}
-          className="w-full h-auto"
-          src="/assets/images/feature-selected-marker.svg"
-          alt="Selected marker"
-        />
-      </Icon>
-    )
-  }
-
-  if (isFocused) {
-    return (
-      <Icon>
-        <div className="focused-map-marker"></div>
-      </Icon>
-    )
+}: FeatureIconProps) => {
+  if (isFocused && !isSelected) {
+    return <div className="focused-map-marker" aria-hidden="true" />
   }
 
   return (
-    <Icon>
+    <Icon className="feature-type-icon">
       <NextImage
         unoptimized
         width={28}
         height={28}
-        className="w-full h-auto"
-        src={iconUrl || '/assets/images/feature-default-marker.svg'}
-        alt="Feature marker"
+        className="size-full object-contain"
+        src={
+          isSelected
+            ? '/assets/images/feature-selected-marker.svg'
+            : iconUrl || '/assets/images/feature-default-marker.svg'
+        }
+        alt=""
       />
     </Icon>
   )

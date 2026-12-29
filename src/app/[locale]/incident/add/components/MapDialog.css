@@ -160,6 +160,11 @@
   gap: 12px;
 }
 
+.maplibregl-marker .feature-type-icon {
+  display: flex;
+  --utrecht-icon-size: 34px;
+}
+
 .focused-map-marker {
   width: 42px;
   height: 42px;

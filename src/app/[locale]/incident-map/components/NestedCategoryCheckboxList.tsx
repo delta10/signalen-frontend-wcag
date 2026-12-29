@@ -1,8 +1,8 @@
 import { FormFieldCheckbox, Icon } from '@/components'
 import React, { Dispatch, SetStateAction, useState } from 'react'
-import { ParentCategory } from '@/types/category'
+import type { Category, ParentCategory } from '@/types/category'
 import { IconChevronDown } from '@tabler/icons-react'
-import { CategoryLabelWithIcon } from '@/app/[locale]/incident-map/components/CategoryLabelWithIcon'
+import { ReportIcon } from '@/components/ui/ReportIcon'
 import { clsx } from 'clsx'
 import { useTranslations } from 'next-intl'
 
@@ -12,6 +12,13 @@ type NestedCategoryCheckboxListProps = {
   setSelectedSubCategories: Dispatch<SetStateAction<string[]>>
   mobile?: boolean
 }
+
+const categoryLabel = (category: Category) => (
+  <span className="flex gap-3 items-center">
+    <ReportIcon url={category._links?.['sia:icon']?.href} />
+    {category.name}
+  </span>
+)
 
 /**
  * `NestedCheckboxList` is a React component that renders a hierarchical list of categories
@@ -140,14 +147,14 @@ const NestedCheckboxList = ({
               <FormFieldCheckbox
                 checked={isParentCategorySelected(category)}
                 indeterminate={isParentCategoryIndeterminate(category)}
-                label={<CategoryLabelWithIcon category={category} />}
+                label={categoryLabel(category)}
                 onChange={() => toggleParentCategory(category)}
               />
 
               {category.configuration?.show_children_in_filter &&
                 Boolean(category.sub_categories?.length) && (
                   <button
-                    className="flex-1 flex justify-end items-center min-h-11 p-2 text-[var(--utrecht-link-color)] hover:text-[var(--utrecht-link-hover-color)]"
+                    className="flex-1 flex justify-end items-center min-h-11 p-2 text-[var(--basis-color-action-1-color-default)] hover:bg-[var(--basis-color-default-bg-hover)]"
                     onClick={() => toggleExpand(category.slug)}
                     type="button"
                     aria-expanded={isExpanded}
@@ -185,9 +192,7 @@ const NestedCheckboxList = ({
                           checked={selectedSubCategories?.includes(
                             subCategory.slug
                           )}
-                          label={
-                            <CategoryLabelWithIcon category={subCategory} />
-                          }
+                          label={categoryLabel(subCategory)}
                           onChange={() => toggleSubCategory(subCategory.slug)}
                         />
                       </div>
