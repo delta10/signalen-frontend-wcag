@@ -42,7 +42,7 @@ type FileUploadProps = {
   maxFiles?: number
 }
 
-export const FileUpload = React.forwardRef<HTMLLabelElement, FileUploadProps>(
+export const FileUpload = React.forwardRef<HTMLButtonElement, FileUploadProps>(
   ({ maxFiles = MAX_NUMBER_FILES }, ref) => {
     const [labelHovered, setLabelHovered] = useState(false)
     const t = useTranslations('general')
@@ -60,14 +60,6 @@ export const FileUpload = React.forwardRef<HTMLLabelElement, FileUploadProps>(
     const [deletedFile, setDeletedFile] = useState<File | null>(null)
     const uploadAlertRef = useRef<HTMLDivElement | null>(null)
     const deleteAlertRef = useRef<HTMLDivElement | null>(null)
-
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLLabelElement>) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        setFileUploadStatus(UploadStatus.NONE)
-        setDeletedFile(null)
-        document.getElementById('fileUpload')?.click()
-      }
-    }
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       try {
@@ -126,12 +118,10 @@ export const FileUpload = React.forwardRef<HTMLLabelElement, FileUploadProps>(
 
           {files.length < maxFiles && (
             <div className="file-upload-box">
-              <label
-                htmlFor="fileUpload"
-                className="flex dashed-focus"
+              <button
+                type="button"
+                className="flex size-full justify-center dashed-focus"
                 ref={ref}
-                tabIndex={0}
-                role="button"
                 aria-label={
                   files.length === 0
                     ? t('button.upload_file')
@@ -139,10 +129,10 @@ export const FileUpload = React.forwardRef<HTMLLabelElement, FileUploadProps>(
                 }
                 onMouseEnter={() => setLabelHovered(true)}
                 onMouseLeave={() => setLabelHovered(false)}
-                onKeyDown={(e) => handleKeyDown(e)}
                 onClick={() => {
                   setFileUploadStatus(UploadStatus.NONE)
                   setDeletedFile(null)
+                  document.getElementById('fileUpload')?.click()
                 }}
               >
                 <span className="flex justify-center items-center h-full relative">
@@ -154,7 +144,7 @@ export const FileUpload = React.forwardRef<HTMLLabelElement, FileUploadProps>(
                     <IconCirclePlus />
                   </Icon>
                 </span>
-              </label>
+              </button>
               <input
                 id="fileUpload"
                 type="file"
