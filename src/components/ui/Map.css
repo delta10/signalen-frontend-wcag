@@ -25,6 +25,13 @@
   max-inline-size: calc(100% - 4.5rem);
 }
 
+.signalen-modal-dialog .maplibregl-ctrl-top-left {
+  top: var(--basis-space-block-md);
+  left: var(--basis-space-inline-md);
+  max-inline-size: calc(100% - 4.5rem);
+}
+
+.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib,
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
   box-sizing: border-box;
   max-inline-size: 100%;
@@ -37,6 +44,13 @@
   right: var(--basis-space-inline-md);
   bottom: var(--basis-space-block-md);
   max-inline-size: calc(100% - 2 * var(--basis-space-inline-md));
+}
+
+@media (min-width: 769px) {
+  .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) {
+    background-color: rgb(255 255 255 / 85%);
+    color: #000;
+  }
 }
 
 @media (max-width: 768px) {

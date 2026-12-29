@@ -10,8 +10,10 @@ The application reads `config.json` from the project root. Keep the file valid J
 
 ## Map Background
 
-- `mapStyle`: Optional full MapLibre style URL for light mode. When set, this takes precedence over `maptilerMap`.
-- `mapStyleDarkMode`: Optional full MapLibre style URL for dark mode. Falls back to `mapStyle` when omitted.
+The default maps use Delta10's hosted Signalen and Signalen Dark styles without an API key.
+
+- `mapStyle` sets the MapLibre style URL for light mode and takes precedence over `maptilerMap`.
+- `mapStyleDarkMode` sets the dark style URL. If omitted, a configured `mapStyle` also applies in dark mode. Both settings accept a full URL or a path starting with `/`.
 - `mapAttribution`: Optional additional attribution for the background map. Map source credits are shown automatically; only configure this when the source omits required credits, to avoid duplicates.
 - `aerialPhotoMap`: Optional raster aerial photography layer. The **Kaart / Luchtfoto** switch is only shown when `enabled` is `true` and at least one tile URL is configured.
 
@@ -34,9 +36,7 @@ glyph service either.
 
 ### MapTiler fallback
 
-The MapTiler settings below are optional when a provider-independent style is
-configured for the active theme. Otherwise, the API key and MapTiler style URL
-for the active theme are required.
+Existing deployments can use a MapTiler API key and style URL when no direct style URL is configured for the active theme. Without either configuration, the app uses the Delta10 defaults.
 
 - `maptilerApiKey`: API key used for MapTiler style requests.
 - `maptilerMap`: MapTiler style URL for light mode, without `/style.json`.
@@ -53,7 +53,7 @@ All organisation-specific settings are nested under `base`.
 - `base.theme`: Optional theme name. The neutral `default` is used when the organisation JSON or generated CSS is missing. A token build always generates the default CSS, so no organisation theme file is required.
 - `base.municipality_display_name`: Human-readable organisation name used in labels and fallback text.
 - `base.naam`: Organisation name used in page metadata and page titles, for example `gemeente Amsterdam` or `provincie Noord-Brabant`.
-- `base.assets_url`: Base URL used for API-provided assets such as feature icons. Do not include a trailing slash.
+- `base.favicon_url` accepts a full URL such as `https://example.org/favicon.png` or a path starting with `/`. The default is `/favicon.ico`.
 - `base.fonts.googleStylesheetUrl`: Optional Google Fonts stylesheet URL loaded in the document head.
 
 ## Languages
@@ -71,10 +71,12 @@ Each language entry has:
 Logo settings are configured at `base.header.logo`.
 
 - `alt`: Accessible text for the logo image. Follow the guidance at https://nldesignsystem.nl/wcag/2.4.4/#fout-verkeerde-linktekst-voor-een-link-met-een-afbeelding for image links.
-- `url`: Logo file path relative to `public/assets/`.
-- `dark_mode_url`: Optional dark-mode logo file path relative to `public/assets/`.
+- `url` accepts a full URL such as `https://example.org/logo.svg` or a path starting with `/`, such as `/assets/utrecht-logo.svg`.
+- `dark_mode_url` optionally supplies a logo for dark mode in the same format. Both header variants use `url` when no dark logo is configured.
 - `width`: Optional logo width in pixels.
 - `height`: Optional logo height in pixels.
+
+Both logo URLs are used as configured. Include the `/assets/` prefix for files in `public/assets/`. The bundled fallback marker loads from `/assets/images/` and no longer requires `base.assets_url`.
 
 ## Address Search
 

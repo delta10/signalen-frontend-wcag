@@ -54,18 +54,6 @@ vi.mock(
   })
 )
 
-vi.mock('next/image', () => ({
-  default: ({
-    src,
-    alt,
-    width,
-    height,
-  }: React.ImgHTMLAttributes<HTMLImageElement>) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} width={width} height={height} />
-  ),
-}))
-
 const report = {
   type: 'Feature',
   geometry: { type: 'Point', coordinates: [4.838730985, 51.517607625] },

@@ -99,7 +99,7 @@ export type AppConfig = {
       /** Optional Google Fonts stylesheet URL to load in the document head. */
       googleStylesheetUrl?: string
     }
-    assets_url: string
+    favicon_url?: string
     supportedLanguages: Array<{
       label: string
       lang: string

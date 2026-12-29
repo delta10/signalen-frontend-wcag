@@ -4,6 +4,7 @@ import React, { Dispatch, SetStateAction, useState } from 'react'
 import { clsx } from 'clsx'
 import NestedCategoryCheckboxList from '@/app/[locale]/incident-map/components/NestedCategoryCheckboxList'
 import { Drawer } from 'vaul'
+import { IconChevronDown } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Category } from '@/types/category'
 import { SpotlightSection } from '@/components'
@@ -43,13 +44,13 @@ const IncidentMapMobileSidebar = ({
     >
       <Drawer.Trigger
         aria-label={tIncidentMap('show_menu', { menu_object: filters })}
-        className="w-full flex h-10 flex-shrink-0 items-center justify-center overflow-hidden bg-white px-4 text-base font-medium transition-all hover:bg-[#FAFAFA] dark:bg-[#161615] dark:hover:bg-[#1A1A19] shadow-top"
+        className="w-full flex h-10 flex-shrink-0 items-center justify-center overflow-hidden bg-document px-4 text-base font-medium transition-all hover:bg-hover shadow-top"
       >
         <DragHandle />
       </Drawer.Trigger>
       <Drawer.Portal>
         <Drawer.Content
-          className="fixed flex flex-col bg-white border border-gray-200 border-b-0 rounded-t-[10px] bottom-0 left-0 right-0 h-full max-h-[97%] mx-[-1px] dark:bg-[#161615] shadow-top z-20"
+          className="fixed flex flex-col bg-document text-document border border-subtle border-b-0 rounded-t-[10px] bottom-0 left-0 right-0 h-full max-h-[97%] mx-[-1px] shadow-top z-20"
           onCloseAutoFocus={(event) => {
             if (keepMapFocus) event.preventDefault()
           }}
@@ -75,12 +76,23 @@ const IncidentMapMobileSidebar = ({
               </Paragraph>
             </SpotlightSection>
 
-            <div className="pb-20">
-              <Drawer.Title className="text-xl my-2 font-medium text-gray-900">
-                {filters}
+            <div className="pb-28">
+              <Drawer.Title className="text-xl my-3 font-semibold">
+                <button
+                  type="button"
+                  className="flex items-center justify-between w-full min-h-11"
+                  aria-expanded={snap === 1}
+                  onClick={() => setSnap(snap === 1 ? snapPoints[0] : 1)}
+                >
+                  {filters}
+                  <IconChevronDown
+                    className={snap === 1 ? '' : 'rotate-180'}
+                    aria-hidden="true"
+                  />
+                </button>
               </Drawer.Title>
 
-              <div className="flex flex-col gap-4">
+              <div onFocusCapture={() => setSnap(1)}>
                 {categories.length > 0 && (
                   <NestedCategoryCheckboxList
                     categories={categories}
@@ -104,7 +116,7 @@ const DragHandle = ({ className }: { className?: string }) => (
   <div
     aria-hidden
     className={clsx(
-      'mx-auto w-32 h-[0.3em] flex-shrink-0 rounded-full bg-primary',
+      'mx-auto w-32 h-[0.3em] flex-shrink-0 rounded-full bg-current text-subtle',
       className
     )}
   />

@@ -5,12 +5,13 @@ import {
 
 const MapAttribution = ({
   customAttribution,
-}: Pick<AttributionControlProps, 'customAttribution'>) => {
+  position = 'bottom-right',
+}: Pick<AttributionControlProps, 'customAttribution' | 'position'>) => {
   return (
     <AttributionControl
       key={String(customAttribution)}
       customAttribution={customAttribution}
-      position="bottom-right"
+      position={position}
     />
   )
 }

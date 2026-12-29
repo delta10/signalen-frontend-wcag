@@ -217,6 +217,9 @@
     "accessibility": "Toegankelijkheid"
   },
   "incident_map": {
+    "zoom_to_reports": "Inzoomen op {count} meldingen",
+    "expand_category": "Subcategorieën uitklappen voor {category}",
+    "collapse_category": "Subcategorieën inklappen voor {category}",
     "reports_unavailable": "De meldingen konden niet worden geladen. Verplaats de kaart om het opnieuw te proberen.",
     "heading": "Meldingenkaart",
     "incident_map": "meldingenkaart",

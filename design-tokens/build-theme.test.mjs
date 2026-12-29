@@ -85,6 +85,12 @@ it('builds the neutral light and dark defaults without any theme JSON file', () 
   expect(resolveVariable(css, '--basis-color-default-bg-document')).toBe(
     '#1d1d1d'
   )
+  expect(resolveVariable(light, '--utrecht-map-marker-background-color')).toBe(
+    '#000000'
+  )
+  expect(resolveVariable(css, '--utrecht-map-marker-background-color')).toBe(
+    '#f5f5f5'
+  )
 })
 
 it.each([

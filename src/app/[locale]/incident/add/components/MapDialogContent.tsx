@@ -197,7 +197,6 @@ const MapDialogContent = ({
                   >
                     {(featureList as ExtendedFeature[]).map((feature) => (
                       <FeatureListItem
-                        configUrl={config?.base.assets_url}
                         feature={feature}
                         key={feature.internal_id}
                         field={field}

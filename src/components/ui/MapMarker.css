@@ -1,7 +1,17 @@
+.maplibregl-marker .map-pin {
+  color: var(--utrecht-map-marker-background-color, CanvasText);
+  stroke: var(--basis-color-default-bg-document, Canvas);
+  stroke-width: 2.5;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 40%));
+}
+
 .map-marker-icon {
-  --utrecht-icon-size: var(--utrecht-map-marker-size, 42px);
-  --utrecht-icon-color: var(
-    --utrecht-map-marker-background-color,
-    currentColor
-  );
+  display: block;
+  transform: translateY(-50%);
+}
+
+.map-marker-icon .map-pin {
+  inline-size: var(--utrecht-map-marker-size, 42px);
+  block-size: var(--utrecht-map-marker-size, 42px);
 }

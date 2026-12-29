@@ -197,10 +197,17 @@ export const formatAddressToSignalenInput = (
  *
  * @param config - App config containing the map style settings.
  * @param isDarkMode - Boolean flag indicating if dark mode is active.
- * @returns A full map style URL for MapLibre.
+ * @returns A MapLibre style URL or root-relative path.
  */
 export const getMapStyleUrl = (
-  config: AppConfig,
+  config: Pick<
+    AppConfig,
+    | 'mapStyle'
+    | 'mapStyleDarkMode'
+    | 'maptilerApiKey'
+    | 'maptilerMap'
+    | 'maptilerMapDarkMode'
+  >,
   isDarkMode: boolean
 ): string => {
   const styleUrl = isDarkMode
@@ -211,13 +218,15 @@ export const getMapStyleUrl = (
     return styleUrl
   }
 
-  const baseUrl = isDarkMode ? config?.maptilerMapDarkMode : config?.maptilerMap
+  const baseUrl = isDarkMode ? config.maptilerMapDarkMode : config.maptilerMap
 
-  if (!config?.maptilerApiKey || !baseUrl) {
-    throw new Error('Map configuration is missing required values')
+  if (config.maptilerApiKey && baseUrl) {
+    return `${baseUrl}/style.json?key=${config.maptilerApiKey}`
   }
 
-  return `${baseUrl}/style.json?key=${config?.maptilerApiKey}`
+  return isDarkMode
+    ? 'https://tiles.delta10.cloud/styles/signalen-dark/style.json'
+    : 'https://tiles.delta10.cloud/styles/signalen/style.json'
 }
 
 /** Returns a raster MapLibre style for the configured aerial photography. */

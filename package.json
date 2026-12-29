@@ -24,6 +24,7 @@
     "@headlessui/react": "2.2.10",
     "@hookform/resolvers": "5.2.2",
     "@mapbox/vector-tile": "3.0.0",
+    "@maplibre/geojson-vt": "7.0.1",
     "@nl-design-system-candidate/button-css": "1.1.0",
     "@nl-design-system-candidate/button-react": "1.1.0",
     "@radix-ui/react-dialog": "1.2.0",

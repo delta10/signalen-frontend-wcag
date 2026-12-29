@@ -13,7 +13,6 @@ type FeatureListItemProps = {
   field: PublicQuestion
   setError: Dispatch<SetStateAction<string | null>>
   dialogRef: RefObject<HTMLDialogElement | null>
-  configUrl?: string
   setFocusedItemId: Dispatch<SetStateAction<number | null>>
 }
 

@@ -35,7 +35,7 @@ import { Paragraph } from '@utrecht/component-library-react/dist/css-module'
 import { stepToPath } from '@/routing/navigation'
 import { FormStep } from '@/types/form'
 import { usePublicSignals, type PublicSignal } from '@/hooks/usePublicSignals'
-import { PublicSignalMarkers } from '@/components/ui/PublicSignalMarkers'
+import { IncidentMapMarkers } from './IncidentMapMarkers'
 import { PublicSignalPopup } from '@/components/ui/PublicSignalPopup'
 
 type SelectedIncident = {
@@ -200,14 +200,14 @@ const IncidentMapContent = () => {
       </AlertDialog>
       {!isMobile && (
         <div className="incident-map-sidebar col-span-1 flex flex-col min-h-0 shadow-right z-10 md:max-h-full md:max-w-[500px] overflow-y-auto">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             <SpotlightSection type="info">
               <Paragraph> {tIncidentMap('description')}</Paragraph>
             </SpotlightSection>
-            <div className="p-4 h-full">
-              <div className="flex flex-col py-2 ">
+            <div className="flex flex-col gap-6 p-6">
+              <div className="flex flex-col gap-2">
                 <label htmlFor="address">{t('search_address_label')}</label>
-                <AddressCombobox updatePosition={updatePosition} />
+                <AddressCombobox id="address" updatePosition={updatePosition} />
               </div>
               {categories.length > 0 && (
                 <NestedCategoryCheckboxList
@@ -225,12 +225,13 @@ const IncidentMapContent = () => {
       )}
 
       {isMobile && (
-        <div className="flex flex-col gap-1 px-2 pb-2 shadow-bottom z-10">
-          <div className="flex flex-col pb-2">
+        <div className="px-4 pb-4 shadow-bottom z-10">
+          <div className="flex flex-col gap-2">
             <label htmlFor="address" className="!text-lg">
               {t('search_address_label')}
             </label>
             <AddressCombobox
+              id="address"
               updatePosition={updatePosition}
               mobileView={true}
             />
@@ -261,7 +262,14 @@ const IncidentMapContent = () => {
             ]}
           >
             <MapAttribution customAttribution={config.mapAttribution} />
-            <PublicSignalMarkers
+            <IncidentMapMarkers
+              zoom={Math.floor(viewState.zoom)}
+              onExpand={(center, zoom) => {
+                resetSelectedIncident()
+                setMobileFiltersOpen(false)
+                dialogMap?.getCanvas().focus({ preventScroll: true })
+                dialogMap?.flyTo({ center, zoom })
+              }}
               signals={filteredFeatures}
               categories={categories}
               selectedSignalId={selectedFeatureId}
@@ -348,7 +356,7 @@ const IncidentMapContent = () => {
             selectedSubCategories={selectedSubCategories}
             setSelectedSubCategories={setSelectedSubCategories}
           />
-          <div className="relative flex items-center justify-center py-3 z-30 w-full p-4 bg-white dark:bg-[#161615]">
+          <div className="relative flex items-center justify-center py-3 z-30 w-full p-4 bg-document">
             {createIncidentButton}
           </div>
         </div>

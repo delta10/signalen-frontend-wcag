@@ -218,6 +218,9 @@
     "accessibility": "Accessibility"
   },
   "incident_map": {
+    "zoom_to_reports": "Zoom in on {count} reports",
+    "expand_category": "Expand subcategories for {category}",
+    "collapse_category": "Collapse subcategories for {category}",
     "reports_unavailable": "Reports could not be loaded. Move the map to try again.",
     "heading": "Incident map",
     "incident_map": "incident map",
