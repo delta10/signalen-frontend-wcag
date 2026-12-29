@@ -280,6 +280,7 @@ const MapDialogMobileContent = ({
             ]}
           >
             <MapAttribution
+              position="top-left"
               customAttribution={
                 isAerialPhoto && aerialPhotoEnabled
                   ? undefined
