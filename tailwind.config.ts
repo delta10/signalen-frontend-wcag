@@ -17,11 +17,18 @@ const config: Config = {
         top: '0 -4px 10px -2px rgba(0, 0, 0, 0.1)',
       },
       textColor: {
+        document: 'var(--basis-color-default-color-document)',
+        subtle: 'var(--basis-color-default-color-subtle)',
         primary: 'var(--basis-color-action-1-color-default)',
       },
       backgroundColor: {
         base: 'var(--basis-color-default-bg-default)',
+        document: 'var(--basis-color-default-bg-document)',
+        hover: 'var(--basis-color-default-bg-hover)',
         primary: 'var(--basis-color-action-1-color-default)',
+      },
+      borderColor: {
+        subtle: 'var(--basis-color-default-border-subtle)',
       },
     },
   },

@@ -44,13 +44,13 @@ const IncidentMapMobileSidebar = ({
     >
       <Drawer.Trigger
         aria-label={tIncidentMap('show_menu', { menu_object: filters })}
-        className="w-full flex h-10 flex-shrink-0 items-center justify-center overflow-hidden bg-[var(--basis-color-default-bg-document)] px-4 text-base font-medium transition-all hover:bg-[var(--basis-color-default-bg-hover)] shadow-top"
+        className="w-full flex h-10 flex-shrink-0 items-center justify-center overflow-hidden bg-document px-4 text-base font-medium transition-all hover:bg-hover shadow-top"
       >
         <DragHandle />
       </Drawer.Trigger>
       <Drawer.Portal>
         <Drawer.Content
-          className="fixed flex flex-col bg-[var(--basis-color-default-bg-document)] text-[var(--basis-color-default-color-document)] border border-[var(--basis-color-default-border-subtle)] border-b-0 rounded-t-[10px] bottom-0 left-0 right-0 h-full max-h-[97%] mx-[-1px] shadow-top z-20"
+          className="fixed flex flex-col bg-document text-document border border-subtle border-b-0 rounded-t-[10px] bottom-0 left-0 right-0 h-full max-h-[97%] mx-[-1px] shadow-top z-20"
           onCloseAutoFocus={(event) => {
             if (keepMapFocus) event.preventDefault()
           }}
@@ -116,7 +116,7 @@ const DragHandle = ({ className }: { className?: string }) => (
   <div
     aria-hidden
     className={clsx(
-      'mx-auto w-32 h-[0.3em] flex-shrink-0 rounded-full bg-[var(--basis-color-default-color-subtle)]',
+      'mx-auto w-32 h-[0.3em] flex-shrink-0 rounded-full bg-current text-subtle',
       className
     )}
   />

@@ -356,7 +356,7 @@ const IncidentMapContent = () => {
             selectedSubCategories={selectedSubCategories}
             setSelectedSubCategories={setSelectedSubCategories}
           />
-          <div className="relative flex items-center justify-center py-3 z-30 w-full p-4 bg-[var(--basis-color-default-bg-document)]">
+          <div className="relative flex items-center justify-center py-3 z-30 w-full p-4 bg-document">
             {createIncidentButton}
           </div>
         </div>

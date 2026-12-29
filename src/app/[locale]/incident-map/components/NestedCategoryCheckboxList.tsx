@@ -132,7 +132,7 @@ const NestedCheckboxList = ({
   }
 
   return (
-    <div className="incident-map-categories divide-y divide-[var(--basis-color-default-border-subtle)]">
+    <div className="incident-map-categories divide-y divide-subtle">
       {categories.map((category: ParentCategory) => {
         const isExpanded = expanded[category.slug] ?? false
 
@@ -154,7 +154,7 @@ const NestedCheckboxList = ({
               {category.configuration?.show_children_in_filter &&
                 Boolean(category.sub_categories?.length) && (
                   <button
-                    className="flex-1 flex justify-end items-center min-h-11 p-2 text-[var(--basis-color-action-1-color-default)] hover:bg-[var(--basis-color-default-bg-hover)]"
+                    className="flex-1 flex justify-end items-center min-h-11 p-2 text-primary hover:bg-hover"
                     onClick={() => toggleExpand(category.slug)}
                     type="button"
                     aria-expanded={isExpanded}
