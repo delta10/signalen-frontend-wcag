@@ -16,6 +16,20 @@ export type PublicSignalMarkersProps = {
   ) => void
 }
 
+const getCategoryIconUrl = (
+  signal: PublicSignal,
+  categories: ParentCategory[]
+) => {
+  const { category } = signal.properties
+  const parent = categories.find(({ slug }) => slug === category.parent?.slug)
+
+  const iconCategory = parent?.configuration?.show_children_in_filter
+    ? parent.sub_categories?.find(({ slug }) => slug === category.slug)
+    : parent
+
+  return iconCategory?._links?.['sia:icon']?.href
+}
+
 export const PublicSignalButton = ({
   signal,
   categories,
@@ -23,16 +37,14 @@ export const PublicSignalButton = ({
   onSelect,
 }: Omit<PublicSignalMarkersProps, 'signals'> & { signal: PublicSignal }) => {
   const t = useTranslations('describe_add.map')
-  const category = signal.properties.category
-  const parent = categories.find((item) => item.slug === category.parent?.slug)
-  const iconCategory = parent?.configuration?.show_children_in_filter
-    ? parent.sub_categories?.find((item) => item.slug === category.slug)
-    : parent
-  const iconUrl =
-    signal.internal_id === selectedSignalId
-      ? '/assets/images/feature-selected-marker.svg'
-      : iconCategory?._links?.['sia:icon']?.href
-  const label = t('existing_report_label', { category: category.name })
+  const label = t('existing_report_label', {
+    category: signal.properties.category.name,
+  })
+
+  const isSelected = signal.internal_id === selectedSignalId
+  const iconUrl = isSelected
+    ? '/assets/images/feature-selected-marker.svg'
+    : getCategoryIconUrl(signal, categories)
 
   return (
     <button
